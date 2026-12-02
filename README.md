@@ -1,2 +1,85 @@
-# Senac-projeto-final
-projeto final do senac redes
+# Gestão de Projetos | Senac
+
+Sistema web para cadastrar projetos, gerenciar funcionários e equipamentos, registrar vínculos de uso e acompanhar receitas e despesas. A primeira versão usa Next.js, Prisma e PostgreSQL. Cada projeto tem seus próprios registros. Funcionários podem participar de mais de um projeto.
+
+A aplicação roda em uma VM Linux no Proxmox com Docker Engine e Docker Compose v2. Os computadores da sala acessam a porta HTTP da VM. O PostgreSQL fica na rede interna do Compose e mantém os dados em um volume nomeado.
+
+O Clerk e as permissões de acesso ficam para uma etapa posterior. Nesta versão, qualquer pessoa que alcance a aplicação pode ler e alterar os registros. Use a rede autorizada da sala e dados fictícios até habilitar autenticação.
+
+## Iniciar na VM
+
+Use a VM Linux com Docker Engine e o plugin Compose instalados. Confirme com `docker version` e `docker compose version`. Use o IP que a VM já recebeu na rede da sala.
+
+Em uma máquina com internet, copie o projeto para um diretório próprio e configure o ambiente:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+```
+
+Preencha `POSTGRES_PASSWORD` no arquivo `.env` com uma senha forte. Você pode gerar uma com `openssl rand -hex 24`. Ajuste `APP_PORT` se a porta padrão `8080` estiver ocupada. `APP_BIND` é opcional. Para escutar somente em uma interface da VM, informe seu endereço IPv4. Use o mesmo arquivo nas próximas inicializações desse banco.
+
+```sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps -a
+```
+
+O serviço `migrate` aplica as migrações antes de iniciar a aplicação. O estado esperado de `migrate` é `Exited (0)`. Os serviços `app` e `db` devem ficar saudáveis.
+
+Na VM, teste com `curl -f http://127.0.0.1:8080/api/health`. Em outro computador da sala, abra `http://IP-DA-VM:8080`, substituindo o endereço e a porta. Esse mesmo caminho `/api/health` retorna `200` quando a aplicação consegue consultar o banco inicializado e pode ser usado em um cenário web do Zabbix.
+
+## Instalar na rede sem internet
+
+Confirme a arquitetura na VM com `uname -m`. O exemplo abaixo é para `x86_64` (`linux/amd64`). Use `linux/arm64` se o resultado for `aarch64`. Se a VM estiver sem Docker, leve também os pacotes do Docker Engine, do plugin Compose e suas dependências, compatíveis com a distribuição, versão e arquitetura da VM.
+
+Em uma máquina com Docker e internet, dentro do projeto:
+
+```sh
+docker buildx build --platform linux/amd64 --load -t senac-projetos:0.1.0 .
+docker pull --platform linux/amd64 postgres:17-bookworm
+docker save --platform linux/amd64 -o projeto-imagens.tar senac-projetos:0.1.0 postgres:17-bookworm
+```
+
+Se a versão do Docker usada para gerar o pacote não oferecer `docker save --platform`, confira que as duas imagens locais são da arquitetura correta e rode `docker save` sem essa opção. A imagem da aplicação já contém o código compilado e as migrações.
+
+Transfira `compose.yaml`, `.env.example` e `projeto-imagens.tar` para o mesmo diretório da VM. Crie o `.env` e preencha a senha e a porta localmente. Em seguida:
+
+```sh
+docker load -i projeto-imagens.tar
+docker compose config --quiet
+docker compose up -d --no-build --pull never
+docker compose ps -a
+```
+
+O sistema usa recursos da própria aplicação e não precisa de serviços externos em execução.
+
+## Conferir o fluxo
+
+1. Crie um projeto em **Novo projeto**.
+2. Em **Funcionários**, adicione alguém à equipe.
+3. Em **Equipamentos**, cadastre um computador com código e periféricos.
+4. Em **Vínculos**, selecione a pessoa e o computador. Volte ao inventário e confira a coluna **Em uso por**.
+5. Em **Financeiro**, registre uma receita ou despesa. O saldo liquidado usa os lançamentos com situação **Pago**.
+6. Recarregue o navegador e confirme que os registros foram salvos.
+
+## Parar, atualizar e fazer backup
+
+Pare os serviços com `docker compose stop`. Para retomar, use `docker compose up -d --no-build --pull never`. O volume do banco é preservado. Evite `docker compose down -v`, que remove o volume.
+
+Faça backup antes de atualizar:
+
+```sh
+docker compose exec -T db pg_dump -U senac -d senac -Fc > senac.dump
+```
+
+Guarde o arquivo em armazenamento separado. Para testar a restauração em um banco separado e vazio da mesma instância:
+
+```sh
+docker compose exec -T db createdb -U senac senac_teste_restauracao
+docker compose exec -T db pg_restore --exit-on-error -U senac -d senac_teste_restauracao < senac.dump
+```
+
+Em uma atualização offline, mantenha o mesmo diretório de implantação, o `.env` e o volume do banco. Carregue o novo pacote de imagens, copie o Compose da nova versão e rode `docker compose up -d --no-build --pull never`. Depois, confira as migrações, o endpoint de saúde e os registros no navegador.
+
+Se a página não abrir, confira o estado com `docker compose ps -a` e os logs com `docker compose logs --tail=80 app migrate db`. Se o teste na própria VM funcionar e o acesso de outro computador falhar, confira o IP e a liberação da porta da VM na rede da sala.

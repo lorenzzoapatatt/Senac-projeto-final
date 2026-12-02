@@ -1,0 +1,10 @@
+.git
+.next
+.env*
+*.tar
+*.dump
+*.tsbuildinfo
+next-env.d.ts
+node_modules
+src/generated
+README.md
