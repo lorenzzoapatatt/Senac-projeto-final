@@ -1,0 +1,81 @@
+name: Validar e publicar imagem Docker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: publicar-imagem-main
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Validar e publicar no GHCR
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      APP_BIND: 127.0.0.1
+      APP_PORT: '18080'
+      COMPOSE_PROJECT_NAME: senac-ci
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Preparar imagem e banco de teste
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          db_password="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$db_password"
+          {
+            printf 'IMAGE_REPOSITORY=%s\n' "$repository"
+            printf 'APP_IMAGE=%s:%s\n' "$repository" "$GITHUB_SHA"
+            printf 'POSTGRES_PASSWORD=%s\n' "$db_password"
+          } >> "$GITHUB_ENV"
+
+      - name: Construir imagem de produção
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$APP_IMAGE" .
+
+      - name: Testar o Compose, as migrações e a aplicação
+        run: |
+          docker compose config --quiet
+          docker compose pull db
+          docker compose up -d --no-build --pull never --wait --wait-timeout 120
+          health="$(curl -fsS --max-time 10 http://127.0.0.1:18080/api/health)"
+          test "$health" = '{"status":"ok"}'
+          curl -fsS --max-time 15 -o "$RUNNER_TEMP/senac-home.html" http://127.0.0.1:18080/
+          grep -Fq 'Nenhum projeto cadastrado' "$RUNNER_TEMP/senac-home.html"
+
+      - name: Mostrar diagnóstico se a validação falhar
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=100 app migrate db
+
+      - name: Publicar imagem no GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$APP_IMAGE"
+
+          main_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
+            docker tag "$APP_IMAGE" "$IMAGE_REPOSITORY:main"
+            docker push "$IMAGE_REPOSITORY:main"
+          else
+            printf '%s\n' 'A main avançou durante a execução. A imagem foi publicada somente com a tag do commit.'
+          fi

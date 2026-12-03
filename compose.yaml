@@ -19,7 +19,7 @@ services:
       retries: 12
 
   migrate:
-    image: senac-projetos:0.1.0
+    image: "${APP_IMAGE:-senac-projetos:0.1.0}"
     pull_policy: never
     command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
     environment: *database-env
@@ -28,7 +28,7 @@ services:
         condition: service_healthy
 
   app:
-    image: senac-projetos:0.1.0
+    image: "${APP_IMAGE:-senac-projetos:0.1.0}"
     build: .
     environment: *database-env
     ports:

@@ -54,6 +54,19 @@ docker compose ps -a
 
 O sistema usa recursos da própria aplicação e não precisa de serviços externos em execução.
 
+## Imagens publicadas pela main
+
+O GitHub Actions valida cada atualização da `main`. O workflow constrói a imagem de produção para `linux/amd64`, inicia um PostgreSQL temporário, executa as migrações e testa a página inicial e a rota `/api/health`.
+
+Depois que os testes passam, o workflow publica a imagem no GitHub Container Registry com uma tag para o SHA completo do commit. A tag `main` acompanha a versão validada da ponta da branch. A mesma imagem serve a aplicação e as migrações.
+
+```text
+ghcr.io/lorenzzoapatatt/senac-projeto-final:<sha-do-commit>
+ghcr.io/lorenzzoapatatt/senac-projeto-final:main
+```
+
+Acompanhe o resultado em [Actions](https://github.com/lorenzzoapatatt/Senac-projeto-final/actions). O workflow usa o `GITHUB_TOKEN` da execução. Se o pacote estiver privado, quem for baixar a imagem precisará de acesso de leitura ao pacote. Para selecionar uma imagem publicada no Compose, defina `APP_IMAGE` com a tag ou o digest desejado.
+
 ## Conferir o fluxo
 
 1. Crie um projeto em **Novo projeto**.
