@@ -1,0 +1,648 @@
+
+/* ========================================
+   ESTRUTURA GERAL
+======================================== */
+
+.container {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f4f6fa;
+    font-family: Arial, sans-serif;
+}
+
+.container * {
+    box-sizing: border-box;
+}
+
+.container button,
+.container input,
+.container textarea {
+    font-family: inherit;
+}
+
+/* ========================================
+   MENU LATERAL
+======================================== */
+
+.sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background-color: #172b46;
+    color: white;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar h2 {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 32px;
+    color: white;
+}
+
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background-color: transparent;
+    color: white;
+    text-align: left;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.sidebar button:hover {
+    background-color: #31527b;
+}
+
+.menu button:first-child {
+    background-color: #31527b;
+}
+
+.settings {
+    margin-top: auto;
+}
+
+/* ========================================
+   ÁREA PRINCIPAL
+======================================== */
+
+.main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* ========================================
+   CABEÇALHO
+======================================== */
+
+.header {
+    min-height: 72px;
+    background-color: white;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
+    padding: 16px 28px;
+}
+
+.search {
+    width: 280px;
+    max-width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+    background-color: #f4f6fa;
+    color: #172b46;
+    font-size: 14px;
+    outline-color: #3979e8;
+}
+
+.iconButton {
+    border: none;
+    background-color: transparent;
+    color: #64748b;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.iconButton:hover {
+    color: #3979e8;
+}
+
+.profile {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: #dce8fa;
+    color: #31527b;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.profile:hover {
+    background-color: #c4d7f5;
+}
+
+/* ========================================
+   CONTEÚDO PRINCIPAL
+======================================== */
+
+.content {
+    padding: 32px;
+    color: #172b46;
+}
+
+.content h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.content p {
+    font-size: 15px;
+    color: #64748b;
+}
+
+/* ========================================
+   CARDS DOS COMPUTADORES
+======================================== */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill, minmax(240px, 1fr)
+    );
+    gap: 24px;
+    margin-top: 30px;
+}
+
+.card {
+    background-color: white;
+    border: 1px solid #dce2e9;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    transition: 0.2s;
+    overflow-wrap: anywhere;
+}
+
+.card:hover {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+}
+
+.cardHeader {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.computerIcon {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background-color: #e7effc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+}
+
+.cardHeader h2 {
+    font-size: 20px;
+    margin: 0;
+    color: #172b46;
+}
+
+.cardHeader span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.cardInfo {
+    padding: 16px 0;
+    flex: 1;
+}
+
+.cardInfo p {
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.cardInfo strong {
+    color: #172b46;
+}
+
+.cardInfo .description {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 16px;
+}
+
+/* ========================================
+   BOTÕES DOS COMPUTADORES
+======================================== */
+
+.cardActions {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+}
+
+.editButton {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background-color: #31527b;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.editButton:hover {
+    background-color: #172b46;
+}
+
+.deleteButton {
+    width: 38px;
+    border: none;
+    border-radius: 6px;
+    background-color: #fce8e8;
+    color: #c74c4c;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.deleteButton:hover {
+    background-color: #f8cccc;
+}
+
+.detailsButton {
+    width: 100%;
+    padding: 11px;
+    margin-bottom: 12px;
+    border: 1px solid #c4d7f5;
+    border-radius: 6px;
+    background-color: #e7effc;
+    color: #31527b;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.detailsButton:hover {
+    background-color: #dce8fa;
+}
+
+/* ========================================
+   NOVO COMPONENTE
+======================================== */
+
+.addCard {
+    min-height: 280px;
+    border: 2px dashed #a4b6ce;
+    border-radius: 12px;
+    background-color: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: #31527b;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.addCard:hover {
+    background-color: #e7effc;
+    border-color: #3979e8;
+}
+
+.plus {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: #e7effc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: normal;
+    color: #3979e8;
+}
+
+.empty {
+    margin-top: 20px;
+}
+
+/* ========================================
+   FUNDO ESCURECIDO DAS JANELAS
+======================================== */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+
+/* ========================================
+   JANELA DE CADASTRO
+======================================== */
+
+.modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background-color: white;
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+    color: #172b46;
+}
+
+.modalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.modalHeader h2 {
+    font-size: 22px;
+    color: #172b46;
+    margin: 0;
+}
+
+.closeButton {
+    border: none;
+    background-color: transparent;
+    color: #64748b;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.closeButton:hover {
+    color: #c74c4c;
+}
+
+/* ========================================
+   FORMULÁRIOS
+======================================== */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.form label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #172b46;
+}
+
+.form input,
+.form textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+    background-color: #f8fafc;
+    color: #172b46;
+    font-size: 14px;
+    font-weight: normal;
+    outline-color: #3979e8;
+}
+
+.form textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.formActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.cancelButton,
+.saveButton {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.cancelButton {
+    border: 1px solid #dce2e9;
+    background-color: white;
+    color: #64748b;
+}
+
+.cancelButton:hover {
+    background-color: #f4f6fa;
+}
+
+.saveButton {
+    border: none;
+    background-color: #31527b;
+    color: white;
+}
+
+.saveButton:hover {
+    background-color: #172b46;
+}
+
+/* ========================================
+   JANELA DE DETALHES DOS PERIFÉRICOS
+======================================== */
+
+.modal.detailsModal {
+    width: 100%;
+    max-width: 1100px;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: #64748b;
+    margin: 6px 0 0;
+}
+
+.detailsGrid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill, minmax(210px, 1fr)
+    );
+    gap: 18px;
+    align-items: stretch;
+}
+
+/* ========================================
+   CARDS DOS PERIFÉRICOS
+======================================== */
+
+.peripheralCard {
+    background-color: white;
+    border: 1px solid #dce2e9;
+    border-radius: 12px;
+    padding: 18px;
+    overflow-wrap: anywhere;
+}
+
+.itemNumber {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 12px;
+}
+
+.peripheralIcon {
+    height: 90px;
+    background-color: #e7effc;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    margin-bottom: 18px;
+}
+
+.peripheralInfo h3 {
+    font-size: 19px;
+    color: #172b46;
+    margin: 0 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.peripheralInfo span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.peripheralInfo p {
+    font-size: 14px;
+    color: #172b46;
+    margin: 4px 0 16px;
+    line-height: 1.5;
+}
+
+/* ========================================
+   ADICIONAR PERIFÉRICO
+======================================== */
+
+.addPeripheral {
+    min-height: 280px;
+    border: 2px dashed #a4b6ce;
+    border-radius: 12px;
+    background-color: #f8fafc;
+    color: #31527b;
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.addPeripheral:hover {
+    background-color: #e7effc;
+    border-color: #3979e8;
+}
+
+/* ========================================
+   REMOVER PERIFÉRICO
+======================================== */
+
+.removePeripheral {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background-color: #fce8e8;
+    color: #c74c4c;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.removePeripheral:hover {
+    background-color: #f8cccc;
+}
+
+/* ========================================
+   BOTÕES DA JANELA DE DETALHES
+======================================== */
+
+.detailsActions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* ========================================
+   RESPONSIVIDADE
+======================================== */
+
+@media (max-width: 768px) {
+
+    .container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .header {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .content {
+        padding: 20px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .modal {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .detailsGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .addPeripheral {
+        min-height: 180px;
+    }
+
+    .detailsActions button {
+        flex: 1;
+    }
+}
