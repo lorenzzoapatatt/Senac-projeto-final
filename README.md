@@ -80,6 +80,30 @@ Acompanhe o resultado em [Actions](https://github.com/lorenzzoapatatt/Senac-proj
 
 Pare os serviços com `docker compose stop`. Para retomar, use `docker compose up -d --no-build --pull never`. O volume do banco é preservado. Evite `docker compose down -v`, que remove o volume.
 
+### Backup diário às 20h30
+
+Na VM do Senac, execute o instalador como `root`. Ele foi preparado para o clone em `/root/Senac-projeto-final`, com o PostgreSQL rodando pelo Compose. Você também pode transferir somente o instalador pelo SFTP do MobaXterm e executá-lo com `bash`.
+
+```sh
+cd /root/Senac-projeto-final
+bash deploy/instalar-backup.sh
+```
+
+A instalação faz um primeiro backup e ativa o timer no horário de São Paulo. Se a VM estiver desligada às 20h30, o systemd executa um backup quando ela voltar. Confira o próximo horário e o resultado do último backup:
+
+```sh
+systemctl list-timers --all --no-pager senac-backup.timer
+journalctl -u senac-backup.service -n 20 --no-pager
+```
+
+Cada execução concluída cria uma pasta em `/var/backups/senac` com um dump do banco, o código do commit presente na VM, a configuração da instalação e um arquivo de verificação `SHA256SUMS`. O arquivo de configuração contém o `.env`, então mantenha o acesso restrito.
+
+Para ter uma cópia que sobreviva à perda da VM ou do disco, guarde os backups também em um armazenamento separado. Se já houver um armazenamento de backup montado na VM, é possível definir `SENAC_BACKUP_DIR` em `/etc/senac-backup.conf`, usando um diretório reservado ao projeto nesse armazenamento. O timer mantém os backups anteriores.
+
+Para conferir a integridade de um backup, entre na pasta dele e rode `sha256sum -c SHA256SUMS`. Teste a recuperação em um banco separado com o procedimento abaixo, usando o caminho do `banco.dump` dessa pasta.
+
+### Backup manual e teste de restauração
+
 Faça backup antes de atualizar:
 
 ```sh
