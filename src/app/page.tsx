@@ -75,7 +75,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
       <aside className="sidebar">
         <Link className="brand" href="/">
           <span className="brand-mark"><FolderKanban size={21} /></span>
-          <span><strong>Gestão de projetos</strong><small>Senac</small></span>
+          <span><strong>Gestão de projetos <span className="brand-version">V2</span></strong><small>Senac</small></span>
         </Link>
         <nav className="side-nav" aria-label="Projetos">
           <Link className={`nav-item ${!project ? "selected" : ""}`} href="/" aria-current={!project ? "page" : undefined}>

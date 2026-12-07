@@ -24,6 +24,16 @@
 }
 .brand strong { display: block; font-size: 14px; letter-spacing: -.02em; }
 .brand small { display: block; color: #b0c8b7; font-size: 12px; }
+.brand-version {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #cde3c8;
+  color: #1a472f;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .side-nav { display: grid; gap: 4px; }
 .nav-item {
   display: flex;
