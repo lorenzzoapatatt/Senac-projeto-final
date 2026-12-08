@@ -10,7 +10,8 @@ RUN npm ci --no-audit --no-fund
 COPY prisma.config.ts next.config.ts tsconfig.json ./
 COPY prisma ./prisma
 COPY src ./src
-RUN npm run build
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+RUN test -n "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" && npm run build
 
 FROM base AS runtime
 ENV NODE_ENV=production

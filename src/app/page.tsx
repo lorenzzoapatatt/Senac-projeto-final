@@ -1,4 +1,6 @@
+import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
+import { requireSession } from "@/lib/require-session";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, ChevronRight, CircleDollarSign, FolderKanban, FolderOpen, LayoutDashboard, Link2, Monitor, Pencil, Plus, Users } from "lucide-react";
 import { AssignmentForm, ComponentForm, EntryForm, MemberForm, ProjectForm } from "@/components/forms";
@@ -57,6 +59,7 @@ async function SectionContent({ project, section, search }: { project: ProjectDe
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
+  await requireSession();
   const search = await searchParams;
   const projectId = typeof search.projeto === "string" ? search.projeto : undefined;
   const section = getSection(search.aba);
@@ -94,6 +97,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         <div className="topbar">
           <Link href="/">Projetos</Link>
           {project && <><ChevronRight size={14} aria-hidden="true" /><span>{project.name}</span></>}
+          <div className="topbar-account"><UserButton /></div>
         </div>
         <div className="page">
           <header className="page-heading">
