@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
-import { databaseUrl } from "./database-url";
+import { databaseUrl } from "@/lib/database-url";
 
 const globalDb = globalThis as typeof globalThis & { senacDb?: PrismaClient };
 

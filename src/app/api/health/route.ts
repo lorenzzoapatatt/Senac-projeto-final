@@ -1,6 +1,7 @@
-import { getDb } from "@/lib/db";
+import { getDb } from "@/server/db";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
   try {

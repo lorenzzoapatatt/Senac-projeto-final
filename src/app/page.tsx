@@ -5,10 +5,11 @@ import { AssignmentForm, ComponentForm, EntryForm, MemberForm, ProjectForm } fro
 import { Assignments, Employees, Equipment, EquipmentDetail, Finance, Overview } from "@/components/project-sections";
 import { getSection, projectHref, sectionTitles } from "@/lib/project-navigation";
 import type { Section } from "@/lib/project-navigation";
-import { findProject, listAvailableEmployees, listProjects } from "@/lib/projects";
-import type { ProjectDetail } from "@/lib/projects";
+import { findProject, listAvailableEmployees, listProjects } from "@/server/project-queries";
+import type { ProjectDetail } from "@/server/project-queries";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 type Search = { projeto?: string; aba?: string; novo?: string; editar?: string; ver?: string; salvo?: string };
 

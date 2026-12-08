@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, CircleDollarSign, Link2, Monitor, Pencil, Users } from "lucide-react";
-import type { ProjectDetail } from "@/lib/projects";
+import type { ProjectDetail } from "@/server/project-queries";
 import { formatDate, formatMoney } from "@/lib/format";
 import { projectHref } from "@/lib/project-navigation";
 import type { Section } from "@/lib/project-navigation";

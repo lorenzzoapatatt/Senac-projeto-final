@@ -3,7 +3,7 @@ import { saveAssignment, saveComponent, saveEntry, saveMember, saveProject } fro
 import type { FormState } from "@/app/actions";
 import { dateInput, today } from "@/lib/format";
 import { projectHref } from "@/lib/project-navigation";
-import type { AvailableEmployee, ProjectDetail } from "@/lib/projects";
+import type { AvailableEmployee, ProjectDetail } from "@/server/project-queries";
 import { ActionForm, EmployeeFields } from "./action-form";
 
 const priorities = { LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta" };

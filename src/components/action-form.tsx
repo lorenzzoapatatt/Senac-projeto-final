@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/app/actions";
-import type { AvailableEmployee } from "@/lib/projects";
+import type { AvailableEmployee } from "@/server/project-queries";
 
 type ServerAction = (state: FormState, fields: FormData) => Promise<FormState>;
 

@@ -6,6 +6,14 @@ A aplicação roda em uma VM Linux no Proxmox com Docker Engine e Docker Compose
 
 O Clerk e as permissões de acesso ficam para uma etapa posterior. Nesta versão, qualquer pessoa que alcance a aplicação pode ler e alterar os registros. Use a rede autorizada da sala e dados fictícios até habilitar autenticação.
 
+## Preparar o ambiente de desenvolvimento
+
+Com Node.js 24, execute `npm ci` e `npm run typecheck` na raiz do projeto. A checagem gera o cliente Prisma e os tipos do Next.js usados pelo editor. Use `npm run db:generate` para atualizar o cliente depois de alterar o esquema.
+
+Para testar no Chrome, crie um banco PostgreSQL de desenvolvimento e defina `DATABASE_URL` no `.env` com a conexão desse banco. Use o mesmo endereço de conexão para o Prisma e o Next.js. Execute `npm run dev:local` para aplicar as migrações, gerar o cliente Prisma e iniciar a aplicação.
+
+Abra [a aplicação no Chrome](http://127.0.0.1:8080) ou execute **Testar Senac no Chrome** no VS Code. Confira se [o endpoint de saúde](http://127.0.0.1:8080/api/health) retorna `{"status":"ok"}` antes de testar os formulários.
+
 ## Iniciar na VM
 
 Use a VM Linux com Docker Engine e o plugin Compose instalados. Confirme com `docker version` e `docker compose version`. Use o IP que a VM já recebeu na rede da sala.

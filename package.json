@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "db:generate": "prisma generate",
+    "predev": "npm run db:generate",
     "dev": "next dev",
+    "dev:local": "prisma migrate deploy && prisma generate && next dev --hostname 127.0.0.1 --port 8080",
     "build": "prisma generate && next build",
     "start": "next start",
     "typecheck": "prisma generate && next typegen && tsc --noEmit"
