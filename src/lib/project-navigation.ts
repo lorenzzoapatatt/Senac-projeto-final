@@ -16,5 +16,5 @@ export function projectHref(projectId: string, section: Section = "overview", op
   const params = new URLSearchParams({ projeto: projectId });
   if (section !== "overview") params.set("aba", section);
   for (const [key, value] of Object.entries(options ?? {})) params.set(key, value);
-  return `/?${params}`;
+  return `/projetos?${params}`;
 }

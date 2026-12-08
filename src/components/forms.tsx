@@ -30,7 +30,7 @@ function FormPanel({ cancel, title, action, children }: {
 export function ProjectForm({ project }: { project?: ProjectDetail }) {
   return (
     <FormPanel
-      cancel={project ? projectHref(project.id) : "/"}
+      cancel={project ? projectHref(project.id) : "/projetos"}
       title={project ? "Editar projeto" : "Novo projeto"}
       action={saveProject.bind(null, project?.id ?? null)}
     >
