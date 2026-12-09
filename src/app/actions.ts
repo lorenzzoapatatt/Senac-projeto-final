@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
+import { requireSession } from "@/lib/require-session";
 import { getDb } from "@/lib/db";
 import { projectHref } from "@/lib/project-navigation";
 
@@ -104,6 +105,7 @@ async function save(operation: () => Promise<string>, duplicateMessage?: string)
 }
 
 export async function saveProject(projectId: string | null, _state: FormState, form: FormData) {
+  await requireSession();
   const result = projectFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
@@ -118,6 +120,7 @@ export async function saveProject(projectId: string | null, _state: FormState, f
 }
 
 export async function saveMember(projectId: string, memberId: string | null, _state: FormState, form: FormData) {
+  await requireSession();
   const values = Object.fromEntries(form);
   const result = membershipFields.safeParse(values);
   if (!result.success) return error(result.error);
@@ -156,6 +159,7 @@ export async function saveMember(projectId: string, memberId: string | null, _st
 }
 
 export async function saveComponent(projectId: string, componentId: string | null, _state: FormState, form: FormData) {
+  await requireSession();
   const result = componentFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
@@ -171,6 +175,7 @@ export async function saveComponent(projectId: string, componentId: string | nul
 }
 
 export async function saveAssignment(projectId: string, assignmentId: string | null, _state: FormState, form: FormData) {
+  await requireSession();
   const result = assignmentFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
@@ -203,6 +208,7 @@ export async function saveAssignment(projectId: string, assignmentId: string | n
 }
 
 export async function saveEntry(projectId: string, entryId: string | null, _state: FormState, form: FormData) {
+  await requireSession();
   const result = financeFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 

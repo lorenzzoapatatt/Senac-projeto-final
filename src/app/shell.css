@@ -63,6 +63,7 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.topbar-account { margin-inline-start: auto; flex-shrink: 0; }
 .topbar span { color: var(--ink); font-weight: 650; }
 .topbar a:hover { color: var(--accent); text-decoration: underline; }
 .page { margin: 0 auto; max-width: 1320px; padding: 35px clamp(22px, 4vw, 54px) 30px; }

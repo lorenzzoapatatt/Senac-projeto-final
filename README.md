@@ -4,7 +4,7 @@ Sistema web para cadastrar projetos, gerenciar funcionários e equipamentos, reg
 
 A aplicação roda em uma VM Linux no Proxmox com Docker Engine e Docker Compose v2. Os computadores da sala acessam a porta HTTP da VM. O PostgreSQL fica na rede interna do Compose e mantém os dados em um volume nomeado.
 
-O Clerk e as permissões de acesso ficam para uma etapa posterior. Nesta versão, qualquer pessoa que alcance a aplicação pode ler e alterar os registros. Use a rede autorizada da sala e dados fictícios até habilitar autenticação.
+O Clerk autentica os usuários por e-mail. Qualquer conta autenticada pode acessar o painel e alterar os registros do projeto. Os registros de funcionários no PostgreSQL são cadastros do projeto e não concedem acesso ao sistema.
 
 ## Iniciar na VM
 
@@ -19,6 +19,10 @@ chmod 600 .env
 
 Preencha `POSTGRES_PASSWORD` no arquivo `.env` com uma senha forte. Você pode gerar uma com `openssl rand -hex 24`. Ajuste `APP_PORT` se a porta padrão `8080` estiver ocupada. `APP_BIND` é opcional. Para escutar somente em uma interface da VM, informe seu endereço IPv4. Use o mesmo arquivo nas próximas inicializações desse banco.
 
+Preencha `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` e `CLERK_SECRET_KEY` com as chaves da mesma instância do aplicativo Clerk `projetosenac`. Para teste, use as chaves de desenvolvimento. O Compose fornece as duas chaves ao contêiner `app` quando ele inicia. A imagem publicada pode ser usada com diferentes instâncias do Clerk.
+
+A VM e os navegadores da sala precisam acessar o Clerk por HTTPS. Para uso em produção, configure um domínio HTTPS e a instância de produção do Clerk antes de publicar a aplicação.
+
 ```sh
 docker compose config --quiet
 docker compose up -d --build
@@ -29,11 +33,11 @@ O serviço `migrate` aplica as migrações antes de iniciar a aplicação. O est
 
 Na VM, teste com `curl -f http://127.0.0.1:8080/api/health`. Em outro computador da sala, abra `http://IP-DA-VM:8080`, substituindo o endereço e a porta. Esse mesmo caminho `/api/health` retorna `200` quando a aplicação consegue consultar o banco inicializado e pode ser usado em um cenário web do Zabbix.
 
-## Instalar na rede sem internet
+## Transferir imagens para a VM
 
 Confirme a arquitetura na VM com `uname -m`. O exemplo abaixo é para `x86_64` (`linux/amd64`). Use `linux/arm64` se o resultado for `aarch64`. Se a VM estiver sem Docker, leve também os pacotes do Docker Engine, do plugin Compose e suas dependências, compatíveis com a distribuição, versão e arquitetura da VM.
 
-Em uma máquina com Docker e internet, dentro do projeto:
+Se a VM não consegue baixar as imagens, prepare o pacote em uma máquina com Docker e internet.
 
 ```sh
 docker buildx build --platform linux/amd64 --load -t senac-projetos:0.1.0 .
@@ -43,7 +47,7 @@ docker save --platform linux/amd64 -o projeto-imagens.tar senac-projetos:0.1.0 p
 
 Se a versão do Docker usada para gerar o pacote não oferecer `docker save --platform`, confira que as duas imagens locais são da arquitetura correta e rode `docker save` sem essa opção. A imagem da aplicação já contém o código compilado e as migrações.
 
-Transfira `compose.yaml`, `.env.example` e `projeto-imagens.tar` para o mesmo diretório da VM. Crie o `.env` e preencha a senha e a porta localmente. Em seguida:
+Transfira `compose.yaml`, `.env.example` e `projeto-imagens.tar` para o mesmo diretório da VM. Crie o `.env` na VM e preencha a senha do banco, a porta e o par de chaves do Clerk. Em seguida:
 
 ```sh
 docker load -i projeto-imagens.tar
@@ -52,11 +56,15 @@ docker compose up -d --no-build --pull never
 docker compose ps -a
 ```
 
-O sistema usa recursos da própria aplicação e não precisa de serviços externos em execução.
+A transferência instala as imagens sem acesso aos registros de imagens. A autenticação ainda exige acesso ao Clerk durante o uso.
+
+## Entrar no projeto
+
+Abra `/sign-up` no endereço da aplicação e verifique seu e-mail com o código enviado pelo Clerk. Para entrar com uma conta existente, abra `/login`. Após a autenticação, o fluxo abre a tela de Componentes.
 
 ## Imagens publicadas pela main
 
-O GitHub Actions valida cada atualização da `main`. O workflow constrói a imagem de produção para `linux/amd64`, inicia um PostgreSQL temporário, executa as migrações e testa a página inicial e a rota `/api/health`.
+O GitHub Actions valida cada atualização da `main`. O workflow constrói a imagem de produção para `linux/amd64`, inicia um PostgreSQL temporário, executa as migrações e testa a rota `/api/health`, a tela de login e o redirecionamento das áreas restritas.
 
 Depois que os testes passam, o workflow publica a imagem no GitHub Container Registry com uma tag para o SHA completo do commit. A tag `main` acompanha a versão validada da ponta da branch. A mesma imagem serve a aplicação e as migrações.
 
@@ -66,6 +74,29 @@ ghcr.io/lorenzzoapatatt/senac-projeto-final:main
 ```
 
 Acompanhe o resultado em [Actions](https://github.com/lorenzzoapatatt/Senac-projeto-final/actions). O workflow usa o `GITHUB_TOKEN` da execução. Se o pacote estiver privado, quem for baixar a imagem precisará de acesso de leitura ao pacote. Para selecionar uma imagem publicada no Compose, defina `APP_IMAGE` com a tag ou o digest desejado.
+
+## Ativar a atualização automática na VM
+
+O timer do systemd verifica a `main` a cada dois minutos após a última execução. O GitHub Actions precisa publicar a imagem com o SHA do commit antes de a VM poder baixá-la. O Compose aplica as migrações, aguarda a aplicação ficar saudável e mantém o volume existente do PostgreSQL. A VM precisa alcançar o GitHub e o GHCR por HTTPS.
+
+No clone da VM em `/root/Senac-projeto-final`, mantenha o `.env` da instalação e preencha o par de chaves do Clerk antes de ativar o timer. Execute como `root`:
+
+```sh
+cd /root/Senac-projeto-final
+git pull --ff-only origin main
+bash deploy/instalar-atualizacao.sh
+```
+
+Confira o timer, o resultado da atualização e a versão do contêiner:
+
+```sh
+systemctl list-timers --all --no-pager senac-atualizacao.timer
+journalctl -u senac-atualizacao.service -n 30 --no-pager
+app_id=$(docker compose ps -q app)
+docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }} {{.State.Health.Status}}' "$app_id"
+```
+
+Depois do próximo push na `main`, confira se o SHA exibido pelo Docker corresponde ao do workflow publicado e abra a aplicação em um computador da rede do curso.
 
 ## Conferir o fluxo
 
@@ -117,6 +148,6 @@ docker compose exec -T db createdb -U senac senac_teste_restauracao
 docker compose exec -T db pg_restore --exit-on-error -U senac -d senac_teste_restauracao < senac.dump
 ```
 
-Em uma atualização offline, mantenha o mesmo diretório de implantação, o `.env` e o volume do banco. Carregue o novo pacote de imagens, copie o Compose da nova versão e rode `docker compose up -d --no-build --pull never`. Depois, confira as migrações, o endpoint de saúde e os registros no navegador.
+Em uma atualização com transferência de imagens, mantenha o mesmo diretório de implantação, o `.env` e o volume do banco. Carregue o novo pacote de imagens, copie o Compose da nova versão e rode `docker compose up -d --no-build --pull never`. Depois, confira as migrações, o endpoint de saúde e os registros no navegador.
 
 Se a página não abrir, confira o estado com `docker compose ps -a` e os logs com `docker compose logs --tail=80 app migrate db`. Se o teste na própria VM funcionar e o acesso de outro computador falhar, confira o IP e a liberação da porta da VM na rede da sala.

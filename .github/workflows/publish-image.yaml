@@ -26,6 +26,7 @@ jobs:
       APP_BIND: 127.0.0.1
       APP_PORT: '18080'
       COMPOSE_PROJECT_NAME: senac-ci
+      CLERK_SECRET_KEY: sk_live_compose_smoke_test_only
 
     steps:
       - name: Obter código
@@ -35,10 +36,12 @@ jobs:
         run: |
           repository="ghcr.io/${GITHUB_REPOSITORY,,}"
           db_password="$(openssl rand -hex 24)"
+          clerk_key="pk_live_$(printf '%s' 'clerk.example.invalid$' | base64 -w0)"
           printf '::add-mask::%s\n' "$db_password"
           {
             printf 'IMAGE_REPOSITORY=%s\n' "$repository"
             printf 'APP_IMAGE=%s:%s\n' "$repository" "$GITHUB_SHA"
+            printf 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=%s\n' "$clerk_key"
             printf 'POSTGRES_PASSWORD=%s\n' "$db_password"
           } >> "$GITHUB_ENV"
 
@@ -56,8 +59,13 @@ jobs:
           docker compose up -d --no-build --pull never --wait --wait-timeout 120
           health="$(curl -fsS --max-time 10 http://127.0.0.1:18080/api/health)"
           test "$health" = '{"status":"ok"}'
-          curl -fsS --max-time 15 -o "$RUNNER_TEMP/senac-home.html" http://127.0.0.1:18080/
-          grep -Fq 'Nenhum projeto cadastrado' "$RUNNER_TEMP/senac-home.html"
+          for route in / /projetos /componentes /usuarios; do
+            status="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:18080$route")"
+            [[ "$status" == "307 http://127.0.0.1:18080/login" || "$status" == "307 http://127.0.0.1:18080/login?"* ]]
+          done
+          curl -fsS --max-time 15 -o "$RUNNER_TEMP/senac-login.html" http://127.0.0.1:18080/login
+          grep -Fq 'PROGRAMA' "$RUNNER_TEMP/senac-login.html"
+          grep -Fq 'clerk.example.invalid' "$RUNNER_TEMP/senac-login.html"
 
       - name: Mostrar diagnóstico se a validação falhar
         if: failure()

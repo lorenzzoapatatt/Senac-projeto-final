@@ -1,1 +1,1 @@
-/deploy/instalar-backup.sh text eol=lf
+/deploy/*.sh text eol=lf
