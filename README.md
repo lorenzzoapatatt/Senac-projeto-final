@@ -77,7 +77,7 @@ Acompanhe o resultado em [Actions](https://github.com/lorenzzoapatatt/Senac-proj
 
 ## Ativar a atualização automática na VM
 
-O timer do systemd verifica a `main` a cada dois minutos após a última execução. O GitHub Actions precisa publicar a imagem com o SHA do commit antes de a VM poder baixá-la. O Compose aplica as migrações, aguarda a aplicação ficar saudável e mantém o volume existente do PostgreSQL. A VM precisa alcançar o GitHub e o GHCR por HTTPS.
+O timer do systemd verifica a `main` a cada dois minutos após a última execução. O GitHub Actions precisa publicar a imagem com o SHA do commit antes de a VM poder baixá-la. O serviço verifica um backup do PostgreSQL em /var/lib/senac-atualizacao antes de aplicar as migrações. O Compose aguarda a aplicação ficar saudável e mantém o volume existente do banco. A VM precisa alcançar o GitHub e o GHCR por HTTPS.
 
 No clone da VM em `/root/Senac-projeto-final`, mantenha o `.env` da instalação e preencha o par de chaves do Clerk antes de ativar o timer. Execute como `root`:
 

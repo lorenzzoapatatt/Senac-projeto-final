@@ -6,11 +6,12 @@ if [ "$(id -u)" != 0 ]; then
     exit 1
 fi
 
+installer_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 cd /root/Senac-projeto-final
 test -r .env
 docker compose config --quiet
 
-install -m 0755 deploy/atualizar.sh /usr/local/sbin/senac-atualizar
+install -m 0755 "$installer_dir/atualizar.sh" /usr/local/sbin/senac-atualizar
 
 install -m 0644 /dev/stdin /etc/systemd/system/senac-atualizacao.service <<'SERVICE'
 [Unit]
@@ -23,6 +24,8 @@ After=network-online.target docker.service
 Type=oneshot
 WorkingDirectory=/root/Senac-projeto-final
 ExecStart=/usr/local/sbin/senac-atualizar
+StateDirectory=senac-atualizacao
+StateDirectoryMode=0700
 TimeoutStartSec=15min
 SERVICE
 
