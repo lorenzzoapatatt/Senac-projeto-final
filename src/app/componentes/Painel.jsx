@@ -110,9 +110,8 @@ export default function Painel({ usuarios, computadores }) {
 
                 <nav className={styles.menu}>
                     <button>Componentes</button>
-                    <button onClick={() => router.push("/usuarios")}>
-    Usuários
-</button>
+                    <button onClick={() => router.push("/usuarios")}>Usuários</button>
+                    <button onClick={() => router.push("/projetos")}>Projetos</button>
                 </nav>
 
                 <button className={styles.settings}>

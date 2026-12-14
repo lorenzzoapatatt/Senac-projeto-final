@@ -81,6 +81,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <span><strong>Gestão de projetos <span className="brand-version">V2</span></strong><small>Senac</small></span>
         </Link>
         <nav className="side-nav" aria-label="Projetos">
+          <Link className="nav-item" href="/componentes"><Monitor size={18} /> Componentes</Link>
+          <Link className="nav-item" href="/usuarios"><Users size={18} /> Usuários</Link>
           <Link className={`nav-item ${!project ? "selected" : ""}`} href="/projetos" aria-current={!project ? "page" : undefined}>
             <FolderOpen size={18} /> Todos os projetos
           </Link>

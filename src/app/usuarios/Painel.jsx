@@ -135,6 +135,7 @@ export default function Painel({ usuarios, computadores }) {
                         Usuários
                     </Link>
 
+                    <Link href="/projetos">Projetos</Link>
                 </nav>
 
                 <button className={styles.settings}>
