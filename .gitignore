@@ -7,3 +7,5 @@ src/generated/
 *.tsbuildinfo
 *.tar
 *.dump
+
+/Microsoft/Windows/PowerShell/ModuleAnalysisCache

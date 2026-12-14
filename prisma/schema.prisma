@@ -116,3 +116,23 @@ model FinancialEntry {
 
   @@index([projectId, transactionDate])
 }
+
+model InventoryUser {
+  id         String @id @default(cuid())
+  nome       String @db.VarChar(120)
+  login      String @unique @db.VarChar(48)
+  setor      String @db.VarChar(80)
+  permissao  String @db.VarChar(10)
+  situacao   String @db.VarChar(10)
+  computador InventoryComputer?
+}
+
+model InventoryComputer {
+  id          String @id @default(cuid())
+  nome        String @unique @db.VarChar(120)
+  setor       String @db.VarChar(80)
+  descricao   String
+  perifericos Json @default("[]")
+  usuarioId   String? @unique
+  usuario     InventoryUser? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+}

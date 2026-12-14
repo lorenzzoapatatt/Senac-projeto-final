@@ -1,0 +1,168 @@
+/* Fundo da tela */
+
+.container {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #172b46;
+  font-family: Arial, sans-serif;
+  color: #172b46;
+}
+
+/* Cartão de login */
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+}
+
+/* Identidade visual */
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: #e7effc;
+  color: #31527b;
+  display: grid;
+  place-items: center;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #172b46;
+}
+
+.card h2 {
+  margin: 24px 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 600;
+  color: #172b46;
+}
+
+/* Formulário */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form label {
+  color: #172b46;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #172b46;
+  background: #ffffff;
+}
+
+.form input::placeholder {
+  color: #94a3b8;
+}
+
+.form input:focus {
+  outline: 2px solid #31527b;
+  outline-offset: 1px;
+}
+
+.form > input {
+  margin-bottom: 8px;
+}
+
+/* Campo de senha */
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 48px;
+}
+
+/* Botão mostrar e ocultar senha */
+
+.eye {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.eye:hover {
+  color: #172b46;
+}
+
+/* Botão Entrar */
+
+.submit {
+  margin-top: 12px;
+  min-height: 46px;
+  border: none;
+  border-radius: 8px;
+  background: #31527b;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.submit:hover {
+  background: #244263;
+}
+
+/* Mensagem de erro */
+
+.error {
+  margin: 4px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+  .card {
+    padding: 24px;
+  }
+}
