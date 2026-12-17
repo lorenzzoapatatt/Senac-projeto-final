@@ -8,8 +8,8 @@ export const sectionTitles = {
 
 export type Section = keyof typeof sectionTitles;
 
-export function getSection(value: string | undefined): Section {
-  return value && Object.hasOwn(sectionTitles, value) ? (value as Section) : "overview";
+export function getSection(value: unknown): Section {
+  return typeof value === "string" && Object.hasOwn(sectionTitles, value) ? (value as Section) : "overview";
 }
 
 export function projectHref(projectId: string, section: Section = "overview", options?: Record<string, string>) {

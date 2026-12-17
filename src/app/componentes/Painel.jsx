@@ -1,15 +1,22 @@
 
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
+import { DashboardShell } from "@/components/dashboard-shell";
 import { alterarInventario } from "../inventario";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import styles from "./componentes.module.css";
 import Detalhes from "./Detalhes";
 
-export default function Painel({ admin, usuarios, computadores }) {
-    const router = useRouter();
+const situacaoNaRede = {
+    reachable: "Responde ao ping",
+    unreachable: "Sem resposta ao ping",
+    unknown: "Sem teste recente",
+};
+
+export default function Painel({
+    usuarios, computadores, rede, podeEditar, podeExcluir,
+    podeVerUsuarios, podeVincular, paginas,
+}) {
 
     const [modalAberto, setModalAberto] = useState(false);
     const [editando, setEditando] = useState(null);
@@ -50,9 +57,10 @@ export default function Painel({ admin, usuarios, computadores }) {
     // Salvar computador
     async function salvarComponente(evento) {
         evento.preventDefault();
+        const { usuarioId, ...dados } = formulario;
         const erro = await alterarInventario({
-            ...formulario, type: "computador", id: editando,
-            usuarioId: formulario.usuarioId || null,
+            ...dados, type: "computador", id: editando,
+            ...(podeVincular && { usuarioId: usuarioId || null }),
         });
         if (erro) return alert(erro);
         setModalAberto(false);
@@ -91,163 +99,128 @@ export default function Painel({ admin, usuarios, computadores }) {
         pc => pc.id === detalhesId
     );
 
-    // Pesquisa
+    const busca = pesquisa.trim().toLowerCase();
     const computadoresFiltrados = computadores.filter(pc =>
-        [pc.nome, pc.setor, pc.usuario, pc.modelo]
-            .some(campo =>
-                campo.toLowerCase().includes(
-                    pesquisa.trim().toLowerCase()
-                )
-            )
+        [pc.nome, pc.setor, pc.usuario, pc.modelo].some(campo => campo.toLowerCase().includes(busca))
     );
+    const computadoresDaRede = rede.status === "ready"
+        ? rede.computers.filter(pc => pc.name.toLowerCase().includes(busca))
+        : [];
 
     return (
-        <div className={styles.container}>
+        <DashboardShell
+            currentPage="/componentes"
+            pages={paginas}
+            search={{ label: "Pesquisar componentes", value: pesquisa, onChange: setPesquisa }}
+        >
 
-            {/* Menu lateral */}
-            <aside className={styles.sidebar}>
-                <h2>PROGRAMA</h2>
+            <h1>Componentes</h1>
+            <p>Gerencie os computadores e seus periféricos.</p>
 
-                <nav className={styles.menu}>
-                    <button>Componentes</button>
-                    {admin && <button onClick={() => router.push("/usuarios")}>Usuários</button>}
-                    {admin && <button onClick={() => router.push("/projetos")}>Projetos</button>}
-                </nav>
+            <div className={styles.cards}>
 
-                {admin && (
-                    <button className={styles.settings}>
-                        Configurações
-                    </button>
-                )}
-            </aside>
+                {computadoresFiltrados.map(pc => (
 
-            <main className={styles.main}>
+                    <article key={pc.id}
+                        className={styles.card}>
 
-                {/* Cabeçalho */}
-                <header className={styles.header}>
+                        <div className={styles.cardHeader}>
 
-                    <input
-                        type="search"
-                        placeholder="Pesquisar..."
-                        className={styles.search}
-                        aria-label="Pesquisar componentes"
-                        value={pesquisa}
-                        onChange={e => setPesquisa(e.target.value)}
-                    />
+                            <div className={styles.computerIcon}>
+                                🖥️
+                            </div>
 
-                    <button
-                        className={styles.iconButton}
-                        aria-label="Ajuda">
-                        ?
-                    </button>
+                            <div>
+                                <h2>{pc.nome}</h2>
+                                <span>Computador</span>
+                            </div>
 
-                    <button
-                        className={styles.iconButton}
-                        aria-label="Notificações">
-                        🔔
-                    </button>
+                        </div>
 
-                    <UserButton />
+                        <div className={styles.cardInfo}>
 
-                </header>
+                            <p><strong>Setor:</strong> {pc.setor}</p>
+                            {podeVerUsuarios && <p><strong>Usuário:</strong> {pc.usuario}</p>}
+                            <p><strong>Modelo:</strong> {pc.modelo}</p>
 
-                {/* Conteúdo */}
-                <section className={styles.content}>
+                            <p>
+                                <strong>Periféricos:</strong>{" "}
+                                {pc.perifericos.length}
+                            </p>
 
-                    <h1>Componentes</h1>
-                    <p>{admin ? "Gerencie os computadores e seus periféricos." : "Somente leitura. Consulte os computadores e seus periféricos."}</p>
+                            <p className={styles.description}>
+                                {pc.descricao}
+                            </p>
 
-                    <div className={styles.cards}>
+                        </div>
 
-                        {computadoresFiltrados.map(pc => (
+                        <button
+                            className={styles.detailsButton}
+                            onClick={() => setDetalhesId(pc.id)}>
+                            Ver detalhes
+                        </button>
 
-                            <article key={pc.id}
-                                className={styles.card}>
-
-                                <div className={styles.cardHeader}>
-
-                                    <div className={styles.computerIcon}>
-                                        🖥️
-                                    </div>
-
-                                    <div>
-                                        <h2>{pc.nome}</h2>
-                                        <span>Computador</span>
-                                    </div>
-
-                                </div>
-
-                                <div className={styles.cardInfo}>
-
-                                    <p><strong>Setor:</strong> {pc.setor}</p>
-                                    <p><strong>Usuário:</strong> {pc.usuario}</p>
-                                    <p><strong>Modelo:</strong> {pc.modelo}</p>
-
-                                    <p>
-                                        <strong>Periféricos:</strong>{" "}
-                                        {pc.perifericos.length}
-                                    </p>
-
-                                    <p className={styles.description}>
-                                        {pc.descricao}
-                                    </p>
-
-                                </div>
-
+                        {podeEditar && (
+                            <div className={styles.cardActions}>
                                 <button
-                                    className={styles.detailsButton}
-                                    onClick={() => setDetalhesId(pc.id)}>
-                                    Ver detalhes
+                                    className={styles.editButton}
+                                    onClick={() => editarComponente(pc)}>
+                                    Editar
                                 </button>
-
-                                {admin && (
-                                    <div className={styles.cardActions}>
-
-                                        <button
-                                            className={styles.editButton}
-                                            onClick={() => editarComponente(pc)}>
-                                            Editar
-                                        </button>
-
-                                        <button
-                                            className={styles.deleteButton}
-                                            aria-label={`Excluir ${pc.nome}`}
-                                            onClick={() => excluirComponente(pc.id)}>
-                                            ×
-                                        </button>
-
-                                    </div>
+                                {podeExcluir && (
+                                    <button
+                                        className={styles.deleteButton}
+                                        aria-label={`Excluir ${pc.nome}`}
+                                        onClick={() => excluirComponente(pc.id)}>
+                                        ×
+                                    </button>
                                 )}
-
-                            </article>
-
-                        ))}
-
-                        {admin && (
-                            <button
-                                className={styles.addCard}
-                                onClick={abrirCadastro}>
-
-                                <span className={styles.plus}>+</span>
-                                <span>Novo componente</span>
-
-                            </button>
+                            </div>
                         )}
 
-                    </div>
+                    </article>
 
-                    {computadoresFiltrados.length === 0 && (
-                        <p className={styles.empty}>
-                            Nenhum computador encontrado.
-                        </p>
+                ))}
+
+                {podeEditar && (
+                    <button
+                        className={styles.addCard}
+                        onClick={abrirCadastro}>
+                        <span className={styles.plus}>+</span>
+                        <span>Novo componente</span>
+                    </button>
+                )}
+
+            </div>
+
+            {computadoresFiltrados.length === 0 && (
+                <p className={styles.empty}>
+                    Nenhum computador do inventário encontrado.
+                </p>
+            )}
+
+            {rede.status !== "disabled" && (
+                <section className={styles.network} aria-labelledby="titulo-rede">
+                    <h2 id="titulo-rede">Computadores monitorados no Zabbix</h2>
+                    {rede.status === "unavailable" ? (
+                        <p>Não foi possível consultar o Zabbix agora.</p>
+                    ) : computadoresDaRede.length === 0 ? (
+                        <p>{busca ? "Nenhum computador corresponde à pesquisa." : "Nenhum computador encontrado no grupo monitorado."}</p>
+                    ) : (
+                        <ul className={styles.networkList}>
+                            {computadoresDaRede.map(pc => (
+                                <li key={pc.id}>
+                                    <strong>{pc.name}</strong>
+                                    <span>{situacaoNaRede[pc.reachability]}</span>
+                                </li>
+                            ))}
+                        </ul>
                     )}
-
                 </section>
-
-            </main>
+            )}
 
             {/* Formulário de cadastro */}
-            {admin && modalAberto && (
+            {podeEditar && modalAberto && (
 
                 <div
                     className={styles.overlay}
@@ -309,15 +282,17 @@ export default function Painel({ admin, usuarios, computadores }) {
                                 />
                             </label>
 
-                            <label>
-                                Usuário
-                                <select name="usuarioId" value={formulario.usuarioId} onChange={atualizarCampo}>
-                                    <option value="">Não vinculado</option>
-                                    {usuarios.filter(u => !computadores.some(pc =>
-                                        pc.usuarioId === u.id && pc.id !== editando
-                                    )).map(u => <option key={u.id} value={u.id}>{u.login}</option>)}
-                                </select>
-                            </label>
+                            {podeVincular && (
+                                <label>
+                                    Usuário
+                                    <select name="usuarioId" value={formulario.usuarioId} onChange={atualizarCampo}>
+                                        <option value="">Não vinculado</option>
+                                        {usuarios.filter(u => !computadores.some(pc =>
+                                            pc.usuarioId === u.id && pc.id !== editando
+                                        )).map(u => <option key={u.id} value={u.id}>{u.login}</option>)}
+                                    </select>
+                                </label>
+                            )}
 
                             <label>
                                 Descrição
@@ -360,10 +335,11 @@ export default function Painel({ admin, usuarios, computadores }) {
                     key={computadorSelecionado.id}
                     computador={computadorSelecionado}
                     fechar={() => setDetalhesId(null)}
-                    salvar={admin ? salvarPerifericos : undefined}
+                    salvar={salvarPerifericos}
+                    podeEditar={podeEditar}
                 />
             )}
 
-        </div>
+        </DashboardShell>
     );
 }

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import { requireAdmin } from "@/lib/require-session";
+import { hasPermission, permissionDenied, requireSession } from "@/lib/require-session";
 import { projectHref } from "@/lib/project-navigation";
 import { assignmentFields, componentFields, employeeFields, financeFields, membershipFields, optionalId, projectFields } from "@/server/project-validation";
 import { InputError, persistAssignment, persistComponent, persistEntry, persistMember, persistProject } from "@/server/project-mutations";
@@ -33,18 +33,21 @@ async function save(operation: () => Promise<string>, duplicateMessage?: string)
 }
 
 export async function saveProject(projectId: string | null, _state: FormState, form: FormData) {
-  await requireAdmin();
+  const access = await requireSession();
+  if (!hasPermission(access, "projetos:editar")) return { error: permissionDenied };
   const result = projectFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
   return save(async () => {
-    const project = await persistProject(projectId, result.data);
-    return projectHref(project.id, "overview", { salvo: "1" });
+    const { project, networkUnavailable } = await persistProject(
+      projectId, result.data, hasPermission(access, "componentes:visualizar"),
+    );
+    return projectHref(project.id, "overview", { salvo: networkUnavailable ? "inventario" : "1" });
   });
 }
 
 export async function saveMember(projectId: string, memberId: string | null, _state: FormState, form: FormData) {
-  await requireAdmin();
+  if (!hasPermission(await requireSession(), "projetos:editar")) return { error: permissionDenied };
   const values = Object.fromEntries(form);
   const result = membershipFields.safeParse(values);
   if (!result.success) return error(result.error);
@@ -62,7 +65,7 @@ export async function saveMember(projectId: string, memberId: string | null, _st
 }
 
 export async function saveComponent(projectId: string, componentId: string | null, _state: FormState, form: FormData) {
-  await requireAdmin();
+  if (!hasPermission(await requireSession(), "projetos:editar")) return { error: permissionDenied };
   const result = componentFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
@@ -73,7 +76,7 @@ export async function saveComponent(projectId: string, componentId: string | nul
 }
 
 export async function saveAssignment(projectId: string, assignmentId: string | null, _state: FormState, form: FormData) {
-  await requireAdmin();
+  if (!hasPermission(await requireSession(), "projetos:editar")) return { error: permissionDenied };
   const result = assignmentFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
@@ -84,7 +87,7 @@ export async function saveAssignment(projectId: string, assignmentId: string | n
 }
 
 export async function saveEntry(projectId: string, entryId: string | null, _state: FormState, form: FormData) {
-  await requireAdmin();
+  if (!hasPermission(await requireSession(), "financeiro:gerenciar")) return { error: permissionDenied };
   const result = financeFields.safeParse(Object.fromEntries(form));
   if (!result.success) return error(result.error);
 
