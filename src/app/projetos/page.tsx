@@ -2,13 +2,15 @@ import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { requireSession } from "@/lib/require-session";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, ChevronRight, CircleDollarSign, FolderKanban, FolderOpen, LayoutDashboard, Link2, Monitor, Pencil, Plus, Users } from "lucide-react";
+import { ArrowUpRight, ChevronRight, CircleDollarSign, FolderOpen, LayoutDashboard, Link2, Monitor, Pencil, Plus, Users } from "lucide-react";
 import { AssignmentForm, ComponentForm, EntryForm, MemberForm, ProjectForm } from "@/components/forms";
 import { Assignments, Employees, Equipment, EquipmentDetail, Finance, Overview } from "@/components/project-sections";
 import { getSection, projectHref, sectionTitles } from "@/lib/project-navigation";
 import type { Section } from "@/lib/project-navigation";
 import { findProject, listAvailableEmployees, listProjects } from "@/server/project-queries";
 import type { ProjectDetail } from "@/server/project-queries";
+import layout from "../componentes/componentes.module.css";
+import menu from "../usuarios/usuarios.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -74,33 +76,33 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const addingProject = !project && search.novo === "projeto";
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <Link className="brand" href="/projetos">
-          <span className="brand-mark"><FolderKanban size={21} /></span>
-          <span><strong>Gestão de projetos <span className="brand-version">V2</span></strong><small>Senac</small></span>
-        </Link>
-        <nav className="side-nav" aria-label="Projetos">
-          <Link className="nav-item" href="/componentes"><Monitor size={18} /> Componentes</Link>
-          <Link className="nav-item" href="/usuarios"><Users size={18} /> Usuários</Link>
-          <Link className={`nav-item ${!project ? "selected" : ""}`} href="/projetos" aria-current={!project ? "page" : undefined}>
-            <FolderOpen size={18} /> Todos os projetos
-          </Link>
-          {projects.length > 0 && <p className="nav-label">Projetos</p>}
-          {projects.map((item) => (
-            <Link className={`nav-item project-nav ${project?.id === item.id ? "selected" : ""}`} key={item.id}
-              href={projectHref(item.id)} aria-current={project?.id === item.id ? "location" : undefined}>
-              <span className="project-dot" /><span>{item.name}</span>
-            </Link>
-          ))}
+    <div className={`${layout.container} shell`}>
+      <aside className={layout.sidebar}>
+        <h2>PROGRAMA</h2>
+        <nav className={menu.menu} aria-label="Menu principal">
+          <Link href="/componentes">Componentes</Link>
+          <Link href="/usuarios">Usuários</Link>
+          <Link className={menu.active} href="/projetos" aria-current={project ? "location" : "page"}>Projetos</Link>
         </nav>
+        {projects.length > 0 && (
+          <nav className="side-nav" aria-label="Projetos cadastrados">
+            {projects.map((item) => (
+              <Link className={`project-nav ${project?.id === item.id ? "selected" : ""}`} key={item.id}
+                href={projectHref(item.id)} aria-current={project?.id === item.id ? "location" : undefined}>
+                <span className="project-dot" /><span>{item.name}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
       </aside>
-      <main className="workspace" id="conteudo">
-        <div className="topbar">
-          <Link href="/projetos">Projetos</Link>
-          {project && <><ChevronRight size={14} aria-hidden="true" /><span>{project.name}</span></>}
-          <div className="topbar-account"><UserButton /></div>
-        </div>
+      <main className={layout.main} id="conteudo">
+        <header className={layout.header}>
+          <div className="topbar">
+            <Link href="/projetos">Projetos</Link>
+            {project && <><ChevronRight size={14} aria-hidden="true" /><span>{project.name}</span></>}
+          </div>
+          <UserButton />
+        </header>
         <div className="page">
           <header className="page-heading">
             <div><h1>{project ? project.name : "Projetos"}</h1>
