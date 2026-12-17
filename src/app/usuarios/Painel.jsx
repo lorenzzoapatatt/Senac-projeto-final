@@ -25,7 +25,7 @@ const formularioInicial = {
     computadorId: ""
 };
 
-export default function Painel({ usuarios, computadores }) {
+export default function Painel({ usuarios, computadores, podeEditar, podeExcluir }) {
 
 
     const [pesquisa, setPesquisa] = useState("");
@@ -231,11 +231,13 @@ export default function Painel({ usuarios, computadores }) {
                     <div className={usuariosStyles.tableHeader}>
                         <h2>Usuários cadastrados</h2>
 
-                        <button
-                            className={styles.saveButton}
-                            onClick={abrirCadastro}>
-                            + Novo usuário
-                        </button>
+                        {podeEditar && (
+                            <button
+                                className={styles.saveButton}
+                                onClick={abrirCadastro}>
+                                + Novo usuário
+                            </button>
+                        )}
 
                     </div>
 
@@ -250,7 +252,7 @@ export default function Painel({ usuarios, computadores }) {
                                     <th>Permissão</th>
                                     <th>Situação</th>
                                     <th>Computador</th>
-                                    <th>Ações</th>
+                                    {podeEditar && <th>Ações</th>}
                                 </tr>
                             </thead>
 
@@ -315,24 +317,25 @@ export default function Painel({ usuarios, computadores }) {
                                             </span>
                                         </td>
 
-                                        <td>
-                                            <div className={usuariosStyles.actions}>
-
-                                                <button
-                                                    className={styles.editButton}
-                                                    onClick={() => editarUsuario(usuario)}>
-                                                    Editar
-                                                </button>
-
-                                                <button
-                                                    className={styles.deleteButton}
-                                                    aria-label={`Excluir ${usuario.nome}`}
-                                                    onClick={() => excluirUsuario(usuario.id)}>
-                                                    ×
-                                                </button>
-
-                                            </div>
-                                        </td>
+                                        {podeEditar && (
+                                            <td>
+                                                <div className={usuariosStyles.actions}>
+                                                    <button
+                                                        className={styles.editButton}
+                                                        onClick={() => editarUsuario(usuario)}>
+                                                        Editar
+                                                    </button>
+                                                    {podeExcluir && (
+                                                        <button
+                                                            className={styles.deleteButton}
+                                                            aria-label={`Excluir ${usuario.nome}`}
+                                                            onClick={() => excluirUsuario(usuario.id)}>
+                                                            ×
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        )}
 
                                     </tr>
 
@@ -341,7 +344,7 @@ export default function Painel({ usuarios, computadores }) {
                                 {usuariosFiltrados.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={6}
+                                            colSpan={podeEditar ? 6 : 5}
                                             className={usuariosStyles.empty}>
                                             Nenhum usuário encontrado.
                                         </td>
@@ -359,7 +362,7 @@ export default function Painel({ usuarios, computadores }) {
             </main>
 
             {/* Formulário de cadastro e edição */}
-            {modalAberto && (
+            {podeEditar && modalAberto && (
 
                 <div
                     className={styles.overlay}

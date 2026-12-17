@@ -4,7 +4,7 @@ Sistema web para cadastrar projetos, gerenciar funcionários e equipamentos, reg
 
 A aplicação roda em uma VM Linux no Proxmox com Docker Engine e Docker Compose v2. Os computadores da sala acessam a porta HTTP da VM. O PostgreSQL fica na rede interna do Compose e mantém os dados em um volume nomeado.
 
-O Clerk autentica os usuários por e-mail. Qualquer conta autenticada pode acessar o painel e alterar os registros do projeto. Os registros de funcionários no PostgreSQL são cadastros do projeto e não concedem acesso ao sistema.
+O Clerk autentica as contas por e-mail e guarda o papel de cada conta. O papel vale para toda a aplicação. Os registros de funcionários no PostgreSQL servem para organizar as equipes dos projetos.
 
 ## Preparar o ambiente de desenvolvimento
 
@@ -68,7 +68,27 @@ A transferência instala as imagens sem acesso aos registros de imagens. A auten
 
 ## Entrar no projeto
 
-Abra `/sign-up` no endereço da aplicação e verifique seu e-mail com o código enviado pelo Clerk. Para entrar com uma conta existente, abra `/login`. Após a autenticação, o fluxo abre a tela de Componentes.
+Abra `/sign-up` no endereço da aplicação e verifique seu e-mail com o código enviado pelo Clerk. Para entrar com uma conta existente, abra `/login`. Após a autenticação, contas com papel atribuído abrem a tela de Componentes. As demais veem a página **Acesso aguardando liberação**.
+
+## Papéis e permissões
+
+| Papel no Clerk | Acesso |
+| --- | --- |
+| `admin` (Administrador) | Consulta e altera projetos e inventário, pode excluir usuários e computadores do inventário e tem acesso ao Financeiro. |
+| `operador` (Operador) | Consulta, cria e edita projetos, funcionários, equipamentos, vínculos e registros do inventário. Pode gerenciar os periféricos de um computador. |
+| `consulta` (Consulta) | Consulta projetos e inventário, incluindo detalhes de equipamentos e periféricos. |
+
+1. No painel do Clerk, selecione a instância do Senac. Em **Sessions → Customize session token**, adicione o campo abaixo na raiz do editor de claims. Preserve os outros campos já configurados.
+
+   ```json
+   {
+     "senacRole": "{{user.public_metadata.senacRole}}"
+   }
+   ```
+
+2. Em **Users**, abra a conta e edite **Public metadata**. Adicione `"senacRole": "admin"`, `"senacRole": "operador"` ou `"senacRole": "consulta"`. Preserve as demais propriedades dos metadados.
+3. Antes de publicar na `main`, configure a instância de produção e atribua papéis às contas existentes que devem continuar com acesso. Confirme que pelo menos uma conta recebeu o papel `admin`. Para retirar o acesso de uma conta, remova `senacRole` dos metadados públicos.
+4. As alterações de papel entram em vigor quando o Clerk renova o token da sessão. Para conferir um novo papel, aguarde a renovação e recarregue a página, ou saia e entre de novo. [Personalização do token de sessão do Clerk](https://clerk.com/docs/guides/sessions/session-tokens)
 
 ## Imagens publicadas pela main
 
@@ -162,7 +182,7 @@ Se a página não abrir, confira o estado com `docker compose ps -a` e os logs c
 
 ## Inventário e integração
 
-As páginas /usuarios e /componentes compartilham o inventário da instalação. Os registros de /projetos continuam separados por projeto. A permissão TI ou Comum e a situação são dados cadastrais. O Clerk controla o acesso e qualquer conta autenticada pode alterar o inventário.
+As páginas /usuarios e /componentes compartilham o inventário da instalação. Os registros de /projetos continuam separados por projeto. A classificação TI ou Comum e a situação são dados cadastrais do inventário. O acesso ao sistema segue o papel da conta no Clerk.
 
 Para desenvolvimento, configure DATABASE_URL, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY e CLERK_SECRET_KEY no .env. Execute npm run dev:local. Na atualização da VM, o comando prisma migrate deploy deve aplicar a migração 20261213000000_inventory antes de iniciar a nova versão.
 

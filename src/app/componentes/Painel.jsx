@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import styles from "./componentes.module.css";
 import Detalhes from "./Detalhes";
 
-export default function Painel({ usuarios, computadores }) {
+export default function Painel({ usuarios, computadores, podeEditar, podeExcluir }) {
     const router = useRouter();
 
     const [modalAberto, setModalAberto] = useState(false);
@@ -198,35 +198,36 @@ export default function Painel({ usuarios, computadores }) {
                                     Ver detalhes
                                 </button>
 
-                                <div className={styles.cardActions}>
-
-                                    <button
-                                        className={styles.editButton}
-                                        onClick={() => editarComponente(pc)}>
-                                        Editar
-                                    </button>
-
-                                    <button
-                                        className={styles.deleteButton}
-                                        aria-label={`Excluir ${pc.nome}`}
-                                        onClick={() => excluirComponente(pc.id)}>
-                                        ×
-                                    </button>
-
-                                </div>
+                                {podeEditar && (
+                                    <div className={styles.cardActions}>
+                                        <button
+                                            className={styles.editButton}
+                                            onClick={() => editarComponente(pc)}>
+                                            Editar
+                                        </button>
+                                        {podeExcluir && (
+                                            <button
+                                                className={styles.deleteButton}
+                                                aria-label={`Excluir ${pc.nome}`}
+                                                onClick={() => excluirComponente(pc.id)}>
+                                                ×
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
 
                             </article>
 
                         ))}
 
-                        <button
-                            className={styles.addCard}
-                            onClick={abrirCadastro}>
-
-                            <span className={styles.plus}>+</span>
-                            <span>Novo componente</span>
-
-                        </button>
+                        {podeEditar && (
+                            <button
+                                className={styles.addCard}
+                                onClick={abrirCadastro}>
+                                <span className={styles.plus}>+</span>
+                                <span>Novo componente</span>
+                            </button>
+                        )}
 
                     </div>
 
@@ -241,7 +242,7 @@ export default function Painel({ usuarios, computadores }) {
             </main>
 
             {/* Formulário de cadastro */}
-            {modalAberto && (
+            {podeEditar && modalAberto && (
 
                 <div
                     className={styles.overlay}
@@ -355,6 +356,7 @@ export default function Painel({ usuarios, computadores }) {
                     computador={computadorSelecionado}
                     fechar={() => setDetalhesId(null)}
                     salvar={salvarPerifericos}
+                    podeEditar={podeEditar}
                 />
             )}
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireSession } from "@/lib/require-session";
+import { hasPermission, permissionDenied, requireSession } from "@/lib/require-session";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 
@@ -30,10 +30,15 @@ const command = z.discriminatedUnion("type", [
 ]);
 
 export async function alterarInventario(input: unknown) {
-  await requireSession();
+  const role = await requireSession();
+  if (!hasPermission(role, "inventario:editar")) return permissionDenied;
+
   const result = command.safeParse(input);
   if (!result.success) return "Confira os campos e os limites de tamanho. Use apenas letras sem acento, números, ponto, hífen ou _ no login.";
   const item = result.data;
+  const excluindo = item.type === "excluirUsuario" || item.type === "excluirComputador";
+  if (excluindo && !hasPermission(role, "inventario:excluir")) return permissionDenied;
+
   try {
     const db = getDb();
     switch (item.type) {

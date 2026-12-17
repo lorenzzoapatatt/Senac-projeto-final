@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/require-session";
+import { requirePanelSession } from "@/lib/require-session";
 
 export default async function Home() {
-  await requireSession();
+  await requirePanelSession();
   redirect("/componentes");
 }

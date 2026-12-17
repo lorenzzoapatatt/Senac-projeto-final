@@ -1,7 +1,7 @@
 import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { requireSession } from "@/lib/require-session";
-import { notFound } from "next/navigation";
+import { hasPermission, requirePanelSession } from "@/lib/require-session";
+import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight, ChevronRight, CircleDollarSign, FolderKanban, FolderOpen, LayoutDashboard, Link2, Monitor, Pencil, Plus, Users } from "lucide-react";
 import { AssignmentForm, ComponentForm, EntryForm, MemberForm, ProjectForm } from "@/components/forms";
 import { Assignments, Employees, Equipment, EquipmentDetail, Finance, Overview } from "@/components/project-sections";
@@ -22,56 +22,69 @@ const sections = {
   finance: { icon: CircleDollarSign, action: "Novo lançamento" },
 };
 
-async function SectionContent({ project, section, search }: { project: ProjectDetail; section: Section; search: Search }) {
-  const id = search.editar;
+async function SectionContent({ project, section, search, canEdit, canManageFinance }: {
+  project: ProjectDetail;
+  section: Section;
+  search: Search;
+  canEdit: boolean;
+  canManageFinance: boolean;
+}) {
+  const id = canEdit ? search.editar : undefined;
+  const adding = canEdit && search.novo === "1";
 
   switch (section) {
     case "overview":
-      return <>{id === project.id && <ProjectForm project={project} />}<Overview project={project} /></>;
+      return <>{id === project.id && <ProjectForm project={project} />}<Overview project={project} canManageFinance={canManageFinance} /></>;
     case "employees": {
       const member = project.members.find((item) => item.id === id);
-      const choices = search.novo === "1" ? await listAvailableEmployees(project.id) : [];
-      return <>{(search.novo === "1" || member) && <MemberForm key={member?.id ?? "new"} project={project} member={member} choices={choices} />}<Employees project={project} /></>;
+      const choices = adding ? await listAvailableEmployees(project.id) : [];
+      return <>{(adding || member) && <MemberForm key={member?.id ?? "new"} project={project} member={member} choices={choices} />}<Employees project={project} canEdit={canEdit} /></>;
     }
     case "equipment": {
       const component = project.components.find((item) => item.id === id);
       const detail = project.components.find((item) => item.id === search.ver);
       return <>
-        {(search.novo === "1" || component) && <ComponentForm key={component?.id ?? "new"} project={project} component={component} />}
-        {detail && <EquipmentDetail project={project} component={detail} />}
-        <Equipment project={project} />
+        {(adding || component) && <ComponentForm key={component?.id ?? "new"} project={project} component={component} />}
+        {detail && <EquipmentDetail project={project} component={detail} canEdit={canEdit} />}
+        <Equipment project={project} canEdit={canEdit} />
       </>;
     }
     case "assignments": {
       const assignment = project.assignments.find((item) => item.id === id);
       const ready = project.members.some((member) => member.active) && project.components.length > 0;
       return <>
-        {(assignment || (search.novo === "1" && ready)) && <AssignmentForm key={assignment?.id ?? "new"} project={project} assignment={assignment} />}
-        {!ready && <p className="notice">Para criar um vínculo, adicione um funcionário ativo e um equipamento ao projeto.</p>}
-        <Assignments project={project} />
+        {(assignment || (adding && ready)) && <AssignmentForm key={assignment?.id ?? "new"} project={project} assignment={assignment} />}
+        {canEdit && !ready && <p className="notice">Para criar um vínculo, adicione um funcionário ativo e um equipamento ao projeto.</p>}
+        <Assignments project={project} canEdit={canEdit} />
       </>;
     }
     case "finance": {
       const entry = project.financialEntries.find((item) => item.id === id);
-      return <>{(search.novo === "1" || entry) && <EntryForm key={entry?.id ?? "new"} project={project} entry={entry} />}<Finance project={project} /></>;
+      return <>{(adding || entry) && <EntryForm key={entry?.id ?? "new"} project={project} entry={entry} />}<Finance project={project} /></>;
     }
   }
 }
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireSession("/projetos");
+  const role = await requirePanelSession("/projetos");
+  const canEditProjects = hasPermission(role, "projetos:editar");
+  const canManageFinance = hasPermission(role, "financeiro:gerenciar");
   const search = await searchParams;
   const projectId = typeof search.projeto === "string" ? search.projeto : undefined;
   const section = getSection(search.aba);
+  if (section === "finance" && !canManageFinance) redirect(projectId ? projectHref(projectId) : "/projetos");
+
+  const canEditSection = section === "finance" ? canManageFinance : canEditProjects;
+  const includeFinance = canManageFinance && (section === "overview" || section === "finance");
   const [projects, project] = await Promise.all([
     listProjects(),
-    projectId ? findProject(projectId) : Promise.resolve(null),
+    projectId ? findProject(projectId, includeFinance) : Promise.resolve(null),
   ]);
   if (projectId && !project) notFound();
 
   const canCreateAssignment = project && project.members.some((member) => member.active) && project.components.length > 0;
-  const showAction = Boolean(project && (section !== "assignments" || canCreateAssignment));
-  const addingProject = !project && search.novo === "projeto";
+  const showAction = canEditSection && project && (section !== "assignments" || canCreateAssignment);
+  const addingProject = canEditProjects && !project && search.novo === "projeto";
 
   return (
     <div className="shell">
@@ -106,13 +119,13 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <div><h1>{project ? project.name : "Projetos"}</h1>
               {project ? project.description && <p>{project.description}</p> : <p>Gerencie a equipe, os equipamentos e o financeiro de cada projeto.</p>}
             </div>
-            {!project && !addingProject && <Link href="/projetos?novo=projeto" className="button primary"><Plus size={18} /> Novo projeto</Link>}
+            {canEditProjects && !project && !addingProject && <Link href="/projetos?novo=projeto" className="button primary"><Plus size={18} /> Novo projeto</Link>}
           </header>
 
           {project ? (
             <>
               <nav className="tabs" aria-label="Seções do projeto">
-                {Object.entries(sections).map(([key, { icon: Icon }]) => (
+                {Object.entries(sections).filter(([key]) => key !== "finance" || canManageFinance).map(([key, { icon: Icon }]) => (
                   <Link key={key} href={projectHref(project.id, key as Section)} aria-current={section === key ? "page" : undefined}
                     className={section === key ? "active-tab" : ""}>
                     <Icon size={17} />{sectionTitles[key as Section]}
@@ -129,8 +142,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                   </Link>
                 )}
               </div>
-              {search.salvo === "1" && <p className="notice success" role="status">Alterações salvas.</p>}
-              <SectionContent project={project} section={section} search={search} />
+              {canEditSection && search.salvo === "1" && <p className="notice success" role="status">Alterações salvas.</p>}
+              <SectionContent project={project} section={section} search={search} canEdit={canEditSection} canManageFinance={canManageFinance} />
             </>
           ) : (
             <>
@@ -153,7 +166,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                 <section className="panel empty-projects">
                   <div className="metric-icon"><FolderOpen size={26} /></div>
                   <h2>Nenhum projeto cadastrado</h2>
-                  <p>Crie o primeiro projeto para reunir a equipe, o inventário e os lançamentos.</p>
+                  {canEditProjects && <p>Crie o primeiro projeto para reunir a equipe, o inventário e os lançamentos.</p>}
                 </section>
               )}
             </>

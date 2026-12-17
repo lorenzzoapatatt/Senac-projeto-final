@@ -43,7 +43,7 @@ function Metric({ icon, title, children }: { icon: React.ReactNode; title: strin
   return <div className="metric"><div className="metric-icon">{icon}</div><div><p>{title}</p><strong>{children}</strong></div></div>;
 }
 
-export function Overview({ project }: { project: ProjectDetail }) {
+export function Overview({ project, canManageFinance }: { project: ProjectDetail; canManageFinance: boolean }) {
   const active = project.members.filter((member) => member.active);
   const today = formatDate(new Date());
   const addedToday = active.filter((member) => formatDate(member.joinedAt) === today).length;
@@ -61,30 +61,32 @@ export function Overview({ project }: { project: ProjectDetail }) {
         <div className="summary-links">
           <Link href={projectHref(project.id, "employees")}><Users size={19} /><span><strong>Funcionários</strong><small>{addedToday} {addedToday === 1 ? "entrada" : "entradas"} hoje</small></span><ArrowUpRight size={17} /></Link>
           <Link href={projectHref(project.id, "equipment")}><Monitor size={19} /><span><strong>Equipamentos</strong><small>{project.components.length} {project.components.length === 1 ? "equipamento cadastrado" : "equipamentos cadastrados"}</small></span><ArrowUpRight size={17} /></Link>
-          <Link href={projectHref(project.id, "finance")}><CircleDollarSign size={19} /><span><strong>Financeiro</strong><small>{project.financialEntries.length} {project.financialEntries.length === 1 ? "lançamento" : "lançamentos"}</small></span><ArrowUpRight size={17} /></Link>
+          {canManageFinance && (
+            <Link href={projectHref(project.id, "finance")}><CircleDollarSign size={19} /><span><strong>Financeiro</strong><small>{project.financialEntries.length} {project.financialEntries.length === 1 ? "lançamento" : "lançamentos"}</small></span><ArrowUpRight size={17} /></Link>
+          )}
         </div>
       </section>
     </>
   );
 }
 
-export function Employees({ project }: { project: ProjectDetail }) {
+export function Employees({ project, canEdit }: { project: ProjectDetail; canEdit: boolean }) {
   return (
-    <Table title="Equipe do projeto" columns={["Nome", "Cargo", "Setor", "Entrada", "Situação", "Ações"]}
-      empty="Adicione um funcionário para formar a equipe do projeto.">
+    <Table title="Equipe do projeto" columns={["Nome", "Cargo", "Setor", "Entrada", "Situação", ...(canEdit ? ["Ações"] : [])]}
+      empty="Nenhum funcionário cadastrado no projeto.">
       {project.members.map((member) => (
         <tr key={member.id}>
           <td><strong>{member.employee.name}</strong><small>@{member.employee.username}</small></td>
           <td>{member.jobTitle}</td><td>{member.sector}</td><td className="date">{formatDate(member.joinedAt)}</td>
           <td><Status tone={member.active ? "green" : "gray"}>{member.active ? "Ativo" : "Inativo"}</Status></td>
-          <td><EditLink projectId={project.id} section="employees" id={member.id} name={member.employee.name} /></td>
+          {canEdit && <td><EditLink projectId={project.id} section="employees" id={member.id} name={member.employee.name} /></td>}
         </tr>
       ))}
     </Table>
   );
 }
 
-export function Equipment({ project }: { project: ProjectDetail }) {
+export function Equipment({ project, canEdit }: { project: ProjectDetail; canEdit: boolean }) {
   const usersByEquipment = new Map<string, Set<string>>();
   for (const assignment of project.assignments) {
     if (assignment.status !== "ACTIVE") continue;
@@ -94,8 +96,8 @@ export function Equipment({ project }: { project: ProjectDetail }) {
   }
 
   return (
-    <Table title="Inventário do projeto" columns={["Equipamento", "Código", "Marca", "Setor", "Em uso por", "Ações"]}
-      empty="Cadastre um equipamento para começar o inventário.">
+    <Table title="Inventário do projeto" columns={["Equipamento", "Código", "Marca", "Setor", "Em uso por", ...(canEdit ? ["Ações"] : [])]}
+      empty="Nenhum equipamento cadastrado no projeto.">
       {project.components.map((component) => (
         <tr key={component.id}>
           <td>
@@ -103,19 +105,25 @@ export function Equipment({ project }: { project: ProjectDetail }) {
           </td>
           <td>{component.code || "—"}</td><td>{component.brand || "—"}</td><td>{component.sector || "—"}</td>
           <td>{[...(usersByEquipment.get(component.id) ?? [])].join(", ") || "—"}</td>
-          <td><EditLink projectId={project.id} section="equipment" id={component.id} name={component.name} /></td>
+          {canEdit && <td><EditLink projectId={project.id} section="equipment" id={component.id} name={component.name} /></td>}
         </tr>
       ))}
     </Table>
   );
 }
 
-export function EquipmentDetail({ project, component }: { project: ProjectDetail; component: ProjectDetail["components"][number] }) {
+export function EquipmentDetail({ project, component, canEdit }: {
+  project: ProjectDetail;
+  component: ProjectDetail["components"][number];
+  canEdit: boolean;
+}) {
   return (
     <section className="panel form-panel">
       <div className="detail-header">
         <h2>{component.name}</h2>
-        <Link className="button secondary compact" href={projectHref(project.id, "equipment", { editar: component.id })}><Pencil size={15} /> Editar equipamento</Link>
+        {canEdit && (
+          <Link className="button secondary compact" href={projectHref(project.id, "equipment", { editar: component.id })}><Pencil size={15} /> Editar equipamento</Link>
+        )}
       </div>
       <dl className="detail-grid">
         <div><dt>Código</dt><dd>{component.code || "—"}</dd></div>
@@ -128,17 +136,17 @@ export function EquipmentDetail({ project, component }: { project: ProjectDetail
   );
 }
 
-export function Assignments({ project }: { project: ProjectDetail }) {
+export function Assignments({ project, canEdit }: { project: ProjectDetail; canEdit: boolean }) {
   return (
-    <Table title="Atribuições do projeto" columns={["Funcionário", "Equipamento", "Data", "Prioridade", "Situação", "Ações"]}
-      empty="Crie um vínculo para registrar quem usa um equipamento.">
+    <Table title="Atribuições do projeto" columns={["Funcionário", "Equipamento", "Data", "Prioridade", "Situação", ...(canEdit ? ["Ações"] : [])]}
+      empty="Nenhum vínculo cadastrado no projeto.">
       {project.assignments.map((assignment) => (
         <tr key={assignment.id}>
           <td><strong>{assignment.projectMember.employee.name}</strong><small>{assignment.projectMember.jobTitle}</small></td>
           <td>{assignment.component.name}</td><td className="date">{formatDate(assignment.assignedAt, true)}</td>
           <td><Status tone={assignment.priority === "HIGH" ? "red" : assignment.priority === "MEDIUM" ? "amber" : "gray"}>{priorities[assignment.priority]}</Status></td>
           <td><Status tone={assignment.status === "ACTIVE" ? "green" : "gray"}>{assignment.status === "ACTIVE" ? "Em uso" : "Encerrado"}</Status></td>
-          <td><EditLink projectId={project.id} section="assignments" id={assignment.id} name={`vínculo de ${assignment.projectMember.employee.name}`} /></td>
+          {canEdit && <td><EditLink projectId={project.id} section="assignments" id={assignment.id} name={`vínculo de ${assignment.projectMember.employee.name}`} /></td>}
         </tr>
       ))}
     </Table>

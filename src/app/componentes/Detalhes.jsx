@@ -4,13 +4,15 @@
 import { useState } from "react";
 import styles from "./componentes.module.css";
 
-export default function Detalhes({ computador, fechar, salvar }) {
+export default function Detalhes({ computador, fechar, salvar, podeEditar }) {
 
     const [perifericos, setPerifericos] = useState(
         (computador.perifericos || []).map(item => ({ ...item }))
     );
 
     const [editando, setEditando] = useState(false);
+    const Conteudo = podeEditar ? "form" : "div";
+    const perifericosVisiveis = podeEditar ? perifericos : (computador.perifericos || []);
 
     // Adicionar periférico
     function adicionarPeriferico() {
@@ -93,7 +95,7 @@ export default function Detalhes({ computador, fechar, salvar }) {
                         </h2>
 
                         <p className={styles.subtitle}>
-                            Gerenciamento de periféricos
+                            Periféricos
                         </p>
                     </div>
 
@@ -108,11 +110,11 @@ export default function Detalhes({ computador, fechar, salvar }) {
 
                 </div>
 
-                <form onSubmit={salvarDetalhes}>
+                <Conteudo onSubmit={podeEditar ? salvarDetalhes : undefined}>
 
                     <div className={styles.detailsGrid}>
 
-                        {perifericos.map((item, index) => (
+                        {perifericosVisiveis.map((item, index) => (
 
                             <article
                                 key={item.id}
@@ -126,7 +128,7 @@ export default function Detalhes({ computador, fechar, salvar }) {
                                     {obterIcone(item.nome)}
                                 </div>
 
-                                {editando ? (
+                                {podeEditar && editando ? (
 
                                     <div className={styles.form}>
 
@@ -225,16 +227,16 @@ export default function Detalhes({ computador, fechar, salvar }) {
 
                         ))}
 
-                        <button
-                            type="button"
-                            className={styles.addPeripheral}
-                            onClick={adicionarPeriferico}>
-
-                            <span className={styles.plus}>+</span>
-
-                            <span>Adicionar periférico</span>
-
-                        </button>
+                        {podeEditar && (
+                            <button
+                                type="button"
+                                className={styles.addPeripheral}
+                                onClick={adicionarPeriferico}>
+                                <span className={styles.plus}>+</span>
+                                <span>Adicionar periférico</span>
+                            </button>
+                        )}
+                        {!podeEditar && perifericosVisiveis.length === 0 && <p>Nenhum periférico cadastrado.</p>}
 
                     </div>
 
@@ -244,10 +246,10 @@ export default function Detalhes({ computador, fechar, salvar }) {
                             type="button"
                             className={styles.cancelButton}
                             onClick={fechar}>
-                            Cancelar
+                            {podeEditar ? "Cancelar" : "Fechar"}
                         </button>
 
-                        {!editando && (
+                        {podeEditar && !editando && (
                             <button
                                 type="button"
                                 className={styles.cancelButton}
@@ -256,15 +258,15 @@ export default function Detalhes({ computador, fechar, salvar }) {
                             </button>
                         )}
 
-                        <button
-                            type="submit"
-                            className={styles.saveButton}>
-                            Salvar
-                        </button>
+                        {podeEditar && (
+                            <button type="submit" className={styles.saveButton}>
+                                Salvar
+                            </button>
+                        )}
 
                     </div>
 
-                </form>
+                </Conteudo>
 
             </div>
 
