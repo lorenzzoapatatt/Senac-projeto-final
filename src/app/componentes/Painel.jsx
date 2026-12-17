@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import styles from "./componentes.module.css";
 import Detalhes from "./Detalhes";
 
-export default function Painel({ usuarios, computadores }) {
+export default function Painel({ admin, usuarios, computadores }) {
     const router = useRouter();
 
     const [modalAberto, setModalAberto] = useState(false);
@@ -110,13 +110,15 @@ export default function Painel({ usuarios, computadores }) {
 
                 <nav className={styles.menu}>
                     <button>Componentes</button>
-                    <button onClick={() => router.push("/usuarios")}>Usuários</button>
-                    <button onClick={() => router.push("/projetos")}>Projetos</button>
+                    {admin && <button onClick={() => router.push("/usuarios")}>Usuários</button>}
+                    {admin && <button onClick={() => router.push("/projetos")}>Projetos</button>}
                 </nav>
 
-                <button className={styles.settings}>
-                    Configurações
-                </button>
+                {admin && (
+                    <button className={styles.settings}>
+                        Configurações
+                    </button>
+                )}
             </aside>
 
             <main className={styles.main}>
@@ -153,7 +155,7 @@ export default function Painel({ usuarios, computadores }) {
                 <section className={styles.content}>
 
                     <h1>Componentes</h1>
-                    <p>Gerencie os computadores e seus periféricos.</p>
+                    <p>{admin ? "Gerencie os computadores e seus periféricos." : "Somente leitura. Consulte os computadores e seus periféricos."}</p>
 
                     <div className={styles.cards}>
 
@@ -198,35 +200,39 @@ export default function Painel({ usuarios, computadores }) {
                                     Ver detalhes
                                 </button>
 
-                                <div className={styles.cardActions}>
+                                {admin && (
+                                    <div className={styles.cardActions}>
 
-                                    <button
-                                        className={styles.editButton}
-                                        onClick={() => editarComponente(pc)}>
-                                        Editar
-                                    </button>
+                                        <button
+                                            className={styles.editButton}
+                                            onClick={() => editarComponente(pc)}>
+                                            Editar
+                                        </button>
 
-                                    <button
-                                        className={styles.deleteButton}
-                                        aria-label={`Excluir ${pc.nome}`}
-                                        onClick={() => excluirComponente(pc.id)}>
-                                        ×
-                                    </button>
+                                        <button
+                                            className={styles.deleteButton}
+                                            aria-label={`Excluir ${pc.nome}`}
+                                            onClick={() => excluirComponente(pc.id)}>
+                                            ×
+                                        </button>
 
-                                </div>
+                                    </div>
+                                )}
 
                             </article>
 
                         ))}
 
-                        <button
-                            className={styles.addCard}
-                            onClick={abrirCadastro}>
+                        {admin && (
+                            <button
+                                className={styles.addCard}
+                                onClick={abrirCadastro}>
 
-                            <span className={styles.plus}>+</span>
-                            <span>Novo componente</span>
+                                <span className={styles.plus}>+</span>
+                                <span>Novo componente</span>
 
-                        </button>
+                            </button>
+                        )}
 
                     </div>
 
@@ -241,7 +247,7 @@ export default function Painel({ usuarios, computadores }) {
             </main>
 
             {/* Formulário de cadastro */}
-            {modalAberto && (
+            {admin && modalAberto && (
 
                 <div
                     className={styles.overlay}
@@ -354,7 +360,7 @@ export default function Painel({ usuarios, computadores }) {
                     key={computadorSelecionado.id}
                     computador={computadorSelecionado}
                     fechar={() => setDetalhesId(null)}
-                    salvar={salvarPerifericos}
+                    salvar={admin ? salvarPerifericos : undefined}
                 />
             )}
 

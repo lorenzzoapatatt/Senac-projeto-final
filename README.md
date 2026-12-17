@@ -4,7 +4,9 @@ Sistema web para cadastrar projetos, gerenciar funcionários e equipamentos, reg
 
 A aplicação roda em uma VM Linux no Proxmox com Docker Engine e Docker Compose v2. Os computadores da sala acessam a porta HTTP da VM. O PostgreSQL fica na rede interna do Compose e mantém os dados em um volume nomeado.
 
-O Clerk autentica os usuários por e-mail. Qualquer conta autenticada pode acessar o painel e alterar os registros do projeto. Os registros de funcionários no PostgreSQL são cadastros do projeto e não concedem acesso ao sistema.
+O Clerk autentica os usuários por e-mail. Por padrão, contas novas e existentes só podem consultar componentes, computadores e periféricos. Apenas administradores podem alterar o inventário e acessar Usuários e Projetos. Os registros de funcionários no PostgreSQL não concedem acesso ao sistema.
+
+Antes de publicar, abra **Users** no painel do Clerk da instância usada pelo servidor. Selecione cada administrador e adicione `"role": "admin"` em **Public metadata**, preservando os outros campos. Para revogar o acesso administrativo, remova esse campo.
 
 ## Preparar o ambiente de desenvolvimento
 

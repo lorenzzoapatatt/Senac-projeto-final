@@ -1,6 +1,6 @@
 import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { requireSession } from "@/lib/require-session";
+import { requireAdmin } from "@/lib/require-session";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, ChevronRight, CircleDollarSign, FolderOpen, LayoutDashboard, Link2, Monitor, Pencil, Plus, Users } from "lucide-react";
 import { AssignmentForm, ComponentForm, EntryForm, MemberForm, ProjectForm } from "@/components/forms";
@@ -61,7 +61,7 @@ async function SectionContent({ project, section, search }: { project: ProjectDe
 }
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireSession("/projetos");
+  await requireAdmin("/projetos");
   const search = await searchParams;
   const projectId = typeof search.projeto === "string" ? search.projeto : undefined;
   const section = getSection(search.aba);

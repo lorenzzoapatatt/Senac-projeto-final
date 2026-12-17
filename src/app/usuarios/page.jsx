@@ -1,9 +1,9 @@
-import { requireSession } from "@/lib/require-session";
+import { requireAdmin } from "@/lib/require-session";
 import { getDb } from "@/server/db";
 import Painel from "./Painel";
 
 export default async function Page() {
-  await requireSession("/usuarios");
+  await requireAdmin("/usuarios");
   const db = getDb();
   const [usuarios, computadores] = await db.$transaction([
     db.inventoryUser.findMany({

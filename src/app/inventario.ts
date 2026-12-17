@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireSession } from "@/lib/require-session";
+import { requireAdmin } from "@/lib/require-session";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 
@@ -30,7 +30,7 @@ const command = z.discriminatedUnion("type", [
 ]);
 
 export async function alterarInventario(input: unknown) {
-  await requireSession();
+  await requireAdmin();
   const result = command.safeParse(input);
   if (!result.success) return "Confira os campos e os limites de tamanho. Use apenas letras sem acento, números, ponto, hífen ou _ no login.";
   const item = result.data;

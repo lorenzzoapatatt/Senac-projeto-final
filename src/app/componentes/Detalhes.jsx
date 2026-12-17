@@ -62,6 +62,7 @@ export default function Detalhes({ computador, fechar, salvar }) {
 
     function salvarDetalhes(evento) {
         evento.preventDefault();
+        if (!salvar) return;
 
         if (perifericos.some(item => !item.nome.trim())) {
             alert("Informe o nome de todos os periféricos.");
@@ -225,16 +226,18 @@ export default function Detalhes({ computador, fechar, salvar }) {
 
                         ))}
 
-                        <button
-                            type="button"
-                            className={styles.addPeripheral}
-                            onClick={adicionarPeriferico}>
+                        {salvar && (
+                            <button
+                                type="button"
+                                className={styles.addPeripheral}
+                                onClick={adicionarPeriferico}>
 
-                            <span className={styles.plus}>+</span>
+                                <span className={styles.plus}>+</span>
 
-                            <span>Adicionar periférico</span>
+                                <span>Adicionar periférico</span>
 
-                        </button>
+                            </button>
+                        )}
 
                     </div>
 
@@ -244,10 +247,10 @@ export default function Detalhes({ computador, fechar, salvar }) {
                             type="button"
                             className={styles.cancelButton}
                             onClick={fechar}>
-                            Cancelar
+                            {salvar ? "Cancelar" : "Fechar"}
                         </button>
 
-                        {!editando && (
+                        {salvar && !editando && (
                             <button
                                 type="button"
                                 className={styles.cancelButton}
@@ -256,11 +259,13 @@ export default function Detalhes({ computador, fechar, salvar }) {
                             </button>
                         )}
 
-                        <button
-                            type="submit"
-                            className={styles.saveButton}>
-                            Salvar
-                        </button>
+                        {salvar && (
+                            <button
+                                type="submit"
+                                className={styles.saveButton}>
+                                Salvar
+                            </button>
+                        )}
 
                     </div>
 
