@@ -1,4 +1,5 @@
 import "server-only";
+import { isAdministrator, isOwner } from "@/server/admin-access";
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -13,6 +14,7 @@ type PanelAccess = {
   userId: string;
   permissions: readonly Permission[];
   unavailable?: true;
+  owner?: true;
 };
 
 const readPermissions = ["componentes:visualizar", "usuarios:visualizar", "projetos:visualizar"] as const;
@@ -50,21 +52,18 @@ export function panelDestination(access: PanelAccess) {
 }
 
 export async function requireSession(returnTo: SessionPage = "/"): Promise<PanelAccess> {
-  const { isAuthenticated, userId, sessionClaims } = await auth();
+  const { isAuthenticated, userId } = await auth();
   if (!isAuthenticated || !userId) {
     redirect(returnTo === "/" ? "/login" : `/login?redirect_url=${encodeURIComponent(returnTo)}`);
   }
 
   try {
     const clerk = await clerkClient();
-    const claim = sessionClaims?.senacRole;
-    let role: unknown = claim;
-    if (claim !== "admin" && claim !== "operador" && claim !== "consulta") {
-      const { publicMetadata } = await clerk.users.getUser(userId);
-      // Preserve existing admins until their metadata is migrated to senacRole.
-      role = publicMetadata.senacRole ?? (publicMetadata.role === "admin" ? "admin" : "consulta");
+    const user = await clerk.users.getUser(userId);
+    if (isAdministrator(user)) {
+      return { userId, permissions: permissionsByRole.admin, owner: isOwner(user) || undefined };
     }
-    if (role === "admin") return { userId, permissions: permissionsByRole.admin };
+    const role = user.publicMetadata.senacRole;
 
     const organizationId = getTeamOrganizationId();
     if (organizationId) {

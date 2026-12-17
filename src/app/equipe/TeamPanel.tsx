@@ -242,7 +242,7 @@ export default function TeamPanel({ team, currentUserId, memberPagination, invit
                     {member.identifier && member.identifier !== member.name && <small>{member.identifier}</small>}
                   </span>
                 </div></td>
-                <td><span className={styles.badge}>{member.admin ? "Administrador" : "Membro"}</span></td>
+                <td><span className={styles.badge}>{member.admin ? "Admin da organização" : "Membro"}</span></td>
                 <td><strong>{member.access?.jobTitle ?? "—"}</strong><AccessSummary access={member.access} /></td>
                 <td className="date">{formatDate(new Date(member.joinedAt), true)}</td>
                 <td>{member.userId && member.userId !== currentUserId && !member.admin && (

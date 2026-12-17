@@ -1,6 +1,7 @@
 "use server";
 
 import { clerkClient } from "@clerk/nextjs/server";
+import { isAdministrator, isOwner, verifiedEmail } from "@/server/admin-access";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { hasPermission, permissionDenied, requireSession } from "@/lib/require-session";
@@ -10,6 +11,30 @@ export type TeamActionState = { error?: string; message?: string };
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const memberIdSchema = z.string().regex(/^user_[a-zA-Z0-9]+$/);
+
+export async function changeAdministrator(_prev: TeamActionState, form: FormData): Promise<TeamActionState> {
+  const actor = await requireSession("/equipe");
+  const id = memberIdSchema.safeParse(form.get("id"));
+  const action = form.get("action");
+  if (!actor.owner || !id.success || id.data === actor.userId ||
+      (action !== "grant" && action !== "revoke")) return { error: permissionDenied };
+
+  try {
+    const clerk = await clerkClient();
+    const target = await clerk.users.getUser(id.data);
+    if (isOwner(target)) return { error: permissionDenied };
+    const grant = action === "grant";
+    if (grant && (!verifiedEmail(target) || verifiedEmail(target) !== form.get("email"))) {
+      return { error: "Confira o e-mail verificado e atualize a página." };
+    }
+    await clerk.users.updateUserMetadata(target.id, { privateMetadata: { senacAdminGranted: grant } });
+  } catch (error) {
+    return clerkFailure(error, "Não foi possível alterar o acesso. Tente novamente.");
+  }
+  revalidatePath("/equipe");
+  return { message: action === "grant" ? "Administração concedida." : "Administração retirada." };
+}
+
 const invitationIdSchema = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_]+$/);
 const clerkErrors = z.object({ errors: z.array(z.object({ code: z.string() })) });
 
@@ -22,9 +47,7 @@ async function authorizeTeamAction() {
 
   try {
     const clerk = await clerkClient();
-    const actor = await clerk.users.getUser(access.userId);
-    if (actor.publicMetadata.senacRole !== "admin") return { error: permissionDenied } as const;
-    return { organizationId, clerk, actorId: actor.id };
+    return { organizationId, clerk, actorId: access.userId };
   } catch {
     return { error: "Não foi possível confirmar seu acesso no Clerk. Tente novamente." } as const;
   }
@@ -86,7 +109,7 @@ export async function updateTeamMember(_prev: TeamActionState, form: FormData): 
     });
     if (!member || member.role === "org:admin") return { error: permissionDenied };
     const target = await team.clerk.users.getUser(userId.data);
-    if (target.publicMetadata.senacRole === "admin") return { error: permissionDenied };
+    if (isAdministrator(target)) return { error: permissionDenied };
 
     await team.clerk.organizations.updateOrganizationMembershipMetadata({
       organizationId: team.organizationId,

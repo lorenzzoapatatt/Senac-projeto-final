@@ -78,9 +78,9 @@ Abra `/sign-up` e verifique seu e-mail com o código enviado pelo Clerk. Para en
 | `operador` (Operador) | Consulta, cria e edita projetos, funcionários, equipamentos, vínculos e registros do inventário. Pode gerenciar os periféricos de um computador. |
 | `consulta` (Consulta) | Visualiza somente Componentes, incluindo computadores e periféricos. |
 
-Em **Users**, abra a conta e edite **Public metadata**. Defina `"senacRole": "admin"` ou `"senacRole": "operador"` para conceder o papel correspondente. Contas sem papel ficam com o acesso **Consulta**. Preserve as demais propriedades dos metadados. O campo antigo `"role": "admin"` ainda concede acesso administrativo quando `senacRole` está ausente. Ao migrar ou revogar esse acesso, remova o campo antigo.
+A conta principal é identificada pelo e-mail primário verificado definido em `src/server/admin-access.ts`. Somente ela pode conceder ou retirar administração em **Equipe → Administradores do sistema**, mesmo sem uma organização configurada. A conta de destino precisa ter um e-mail verificado para receber administração.
 
-O servidor lê o papel do token de sessão quando a claim `senacRole` está configurada e reconhecida. Para disponibilizar essa claim, adicione `"senacRole": "{{user.public_metadata.senacRole}}"` em **Sessions → Customize session token**. O servidor consulta os metadados da conta no Clerk quando a claim não traz um papel reconhecido. Se a sessão ainda estiver usando um papel anterior, saia e entre novamente. [Personalização do token de sessão do Clerk](https://clerk.com/docs/guides/sessions/session-tokens)
+O servidor consulta o Clerk em cada verificação. A concessão fica em `privateMetadata.senacAdminGranted`. Valores antigos de administrador em `role`, `senacRole` ou no token são ignorados. Ao retirar a administração, voltam a valer as permissões da equipe, o perfil público `senacRole: operador` ou a consulta padrão.
 
 ## Equipe e convites
 
@@ -92,7 +92,7 @@ CLERK_SENAC_TEAM_ORGANIZATION_ID=org_...
 
 Reinicie a aplicação depois de incluir essa variável no `.env`. Em desenvolvimento, use `npm run dev:local`. Na VM, recrie o serviço com `docker compose up -d app`. [Configuração de organizações no Clerk](https://clerk.com/docs/guides/organizations/configure)
 
-Entre com uma conta que tenha `senacRole: admin` e abra **Equipe**. Em **Convidar usuário**, informe o e-mail, o cargo e os módulos que a pessoa pode visualizar ou editar. O Clerk envia o e-mail e registra o aceite. O convite aceito aparece em **Membros** e os acessos são validados pelo servidor a partir dos metadados privados da associação no Clerk. Em **Convites pendentes**, abra o ícone de link para copiar o endereço de aceite ou abrir um rascunho com o destinatário e o link preenchidos. [Convites de organizações do Clerk](https://clerk.com/docs/guides/organizations/add-members/invitations)
+Entre com uma conta administradora e abra **Equipe**. Em **Convidar usuário**, informe o e-mail, o cargo e os módulos que a pessoa pode visualizar ou editar. O Clerk envia o e-mail e registra o aceite. O convite aceito aparece em **Membros** e os acessos são validados pelo servidor a partir dos metadados privados da associação no Clerk. Em **Convites pendentes**, abra o ícone de link para copiar o endereço de aceite ou abrir um rascunho com o destinatário e o link preenchidos. [Convites de organizações do Clerk](https://clerk.com/docs/guides/organizations/add-members/invitations)
 
 O acesso concedido na Equipe vale para todo o sistema. **Projetos** cobre os registros internos de cada projeto, enquanto **Usuários** e **Componentes** são os módulos do inventário compartilhado. Vincular um usuário a um computador exige edição dos dois módulos. O Financeiro, a exclusão de registros do inventário e a gestão da Equipe ficam com Administradores. Para bloquear o acesso aos módulos de um membro com permissões personalizadas, desmarque todos os acessos no formulário de edição.
 
