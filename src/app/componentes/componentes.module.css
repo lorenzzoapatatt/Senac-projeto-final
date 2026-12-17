@@ -150,6 +150,33 @@
     margin-bottom: 10px;
 }
 
+.network {
+    margin-top: 32px;
+}
+
+.networkList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.networkList li {
+    display: grid;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+    background: white;
+    overflow-wrap: anywhere;
+}
+
+.networkList span {
+    color: #64748b;
+    font-size: 14px;
+}
+
 .content p {
     font-size: 15px;
     color: #64748b;

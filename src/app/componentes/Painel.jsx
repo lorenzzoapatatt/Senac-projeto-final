@@ -8,7 +8,13 @@ import { useRouter } from "next/navigation";
 import styles from "./componentes.module.css";
 import Detalhes from "./Detalhes";
 
-export default function Painel({ usuarios, computadores }) {
+const situacaoNaRede = {
+    reachable: "Responde ao ping",
+    unreachable: "Sem resposta ao ping",
+    unknown: "Sem teste recente",
+};
+
+export default function Painel({ usuarios, computadores, rede }) {
     const router = useRouter();
 
     const [modalAberto, setModalAberto] = useState(false);
@@ -91,15 +97,14 @@ export default function Painel({ usuarios, computadores }) {
         pc => pc.id === detalhesId
     );
 
-    // Pesquisa
+    const busca = pesquisa.trim().toLowerCase();
     const computadoresFiltrados = computadores.filter(pc =>
         [pc.nome, pc.setor, pc.usuario, pc.modelo]
-            .some(campo =>
-                campo.toLowerCase().includes(
-                    pesquisa.trim().toLowerCase()
-                )
-            )
+            .some(campo => campo.toLowerCase().includes(busca))
     );
+    const computadoresDaRede = rede.status === "ready"
+        ? rede.computers.filter(pc => pc.name.toLowerCase().includes(busca))
+        : [];
 
     return (
         <div className={styles.container}>
@@ -232,8 +237,28 @@ export default function Painel({ usuarios, computadores }) {
 
                     {computadoresFiltrados.length === 0 && (
                         <p className={styles.empty}>
-                            Nenhum computador encontrado.
+                            Nenhum computador do inventário encontrado.
                         </p>
+                    )}
+
+                    {rede.status !== "disabled" && (
+                        <section className={styles.network} aria-labelledby="titulo-rede">
+                            <h2 id="titulo-rede">Computadores monitorados no Zabbix</h2>
+                            {rede.status === "unavailable" ? (
+                                <p>Não foi possível consultar o Zabbix agora.</p>
+                            ) : computadoresDaRede.length === 0 ? (
+                                <p>{busca ? "Nenhum computador corresponde à pesquisa." : "Nenhum computador encontrado no grupo monitorado."}</p>
+                            ) : (
+                                <ul className={styles.networkList}>
+                                    {computadoresDaRede.map(pc => (
+                                        <li key={pc.id}>
+                                            <strong>{pc.name}</strong>
+                                            <span>{situacaoNaRede[pc.reachability]}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
                     )}
 
                 </section>

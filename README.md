@@ -167,3 +167,17 @@ As páginas /usuarios e /componentes compartilham o inventário da instalação.
 Para desenvolvimento, configure DATABASE_URL, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY e CLERK_SECRET_KEY no .env. Execute npm run dev:local. Na atualização da VM, o comando prisma migrate deploy deve aplicar a migração 20261213000000_inventory antes de iniciar a nova versão.
 
 Para conferir a integração, cadastre um computador, vincule um usuário em /usuarios e confira o login em /componentes. Adicione um periférico e recarregue a página. Excluir o usuário libera o computador e preserva os periféricos. Excluir o computador remove os periféricos cadastrados nele.
+
+### Computadores monitorados no Zabbix
+
+Para habilitar a lista em Componentes, configure estas variáveis no `.env` da VM. Use o ID numérico do grupo dos PCs da sala e um token de uma conta que tenha acesso de leitura a esse grupo e aos métodos `host.get` e `item.get`.
+
+```dotenv
+ZABBIX_API_URL=https://zabbix.exemplo/zabbix/api_jsonrpc.php
+ZABBIX_API_TOKEN=
+ZABBIX_PC_GROUP_ID=
+```
+
+O contêiner da aplicação precisa alcançar a API via HTTPS e confiar no certificado do Zabbix. Se o atualizador da VM estiver ativo, o próximo deploy pela `main` aplica o Compose com essas variáveis. Se preencher as variáveis depois do primeiro deploy, execute `docker compose up -d --no-deps app` com o mesmo `APP_IMAGE` da versão instalada para recriar o contêiner.
+
+Quem tem acesso a Componentes consegue ver os nomes dos computadores desse grupo. A página usa o resultado de ping medido pelo Zabbix nos últimos cinco minutos. Quando o Zabbix não fornece uma medição recente, o computador aparece como **Sem teste recente**.
