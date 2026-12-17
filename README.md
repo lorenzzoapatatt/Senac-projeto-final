@@ -4,7 +4,7 @@ Sistema web para cadastrar projetos, gerenciar funcionários e equipamentos, reg
 
 A aplicação roda em uma VM Linux no Proxmox com Docker Engine e Docker Compose v2. Os computadores da sala acessam a porta HTTP da VM. O PostgreSQL fica na rede interna do Compose e mantém os dados em um volume nomeado.
 
-O Clerk autentica os usuários por e-mail. Qualquer conta autenticada pode acessar o painel e alterar os registros do projeto. Os registros de funcionários no PostgreSQL são cadastros do projeto e não concedem acesso ao sistema.
+O Clerk autentica as contas por e-mail e guarda o papel de cada conta. O papel vale para toda a aplicação. Os registros de funcionários no PostgreSQL servem para organizar as equipes dos projetos.
 
 ## Preparar o ambiente de desenvolvimento
 
@@ -68,7 +68,33 @@ A transferência instala as imagens sem acesso aos registros de imagens. A auten
 
 ## Entrar no projeto
 
-Abra `/sign-up` no endereço da aplicação e verifique seu e-mail com o código enviado pelo Clerk. Para entrar com uma conta existente, abra `/login`. Após a autenticação, o fluxo abre a tela de Componentes.
+Abra `/sign-up` e verifique seu e-mail com o código enviado pelo Clerk. Para entrar com uma conta existente, abra `/login`. Contas comuns entram com acesso de consulta a Componentes, Usuários e Projetos. Quem recebeu permissões personalizadas abre o primeiro dos módulos liberados.
+
+## Papéis e permissões
+
+| Papel no Clerk | Acesso |
+| --- | --- |
+| `admin` (Administrador) | Consulta e altera projetos e inventário, pode excluir usuários e computadores do inventário e tem acesso ao Financeiro. |
+| `operador` (Operador) | Consulta, cria e edita projetos, funcionários, equipamentos, vínculos e registros do inventário. Pode gerenciar os periféricos de um computador. |
+| `consulta` (Consulta) | Consulta projetos e inventário, incluindo detalhes de equipamentos e periféricos. |
+
+Em **Users**, abra a conta e edite **Public metadata**. Defina `"senacRole": "admin"` ou `"senacRole": "operador"` para conceder o papel correspondente. Contas sem papel ficam com o acesso **Consulta**. Preserve as demais propriedades dos metadados.
+
+O servidor lê o papel do token de sessão quando a claim `senacRole` está configurada e reconhecida. Para disponibilizar essa claim, adicione `"senacRole": "{{user.public_metadata.senacRole}}"` em **Sessions → Customize session token**. O servidor consulta os metadados da conta no Clerk quando a claim não traz um papel reconhecido. Se a sessão ainda estiver usando um papel anterior, saia e entre novamente. [Personalização do token de sessão do Clerk](https://clerk.com/docs/guides/sessions/session-tokens)
+
+## Equipe e convites
+
+Para liberar a página **Equipe**, habilite Organizations no painel do Clerk com a opção **Membership optional**. Crie uma organização para a equipe Senac, adicione nela os membros atuais que devem aparecer na página e copie o ID. Use a mesma instância das chaves da aplicação.
+
+```env
+CLERK_SENAC_TEAM_ORGANIZATION_ID=org_...
+```
+
+Reinicie a aplicação depois de incluir essa variável no `.env`. Em desenvolvimento, use `npm run dev:local`. Na VM, recrie o serviço com `docker compose up -d app`. [Configuração de organizações no Clerk](https://clerk.com/docs/guides/organizations/configure)
+
+Entre com uma conta que tenha `senacRole: admin` e abra **Equipe**. Em **Convidar usuário**, informe o e-mail, o cargo e os módulos que a pessoa pode visualizar ou editar. O Clerk envia o e-mail e registra o aceite. O convite aceito aparece em **Membros** e os acessos são validados pelo servidor a partir dos metadados privados da associação no Clerk. Em **Convites pendentes**, abra o ícone de link para copiar o endereço de aceite ou abrir um rascunho com o destinatário e o link preenchidos. [Convites de organizações do Clerk](https://clerk.com/docs/guides/organizations/add-members/invitations)
+
+O acesso concedido na Equipe vale para todo o sistema. **Projetos** cobre os registros internos de cada projeto, enquanto **Usuários** e **Componentes** são os módulos do inventário compartilhado. Vincular um usuário a um computador exige edição dos dois módulos. O Financeiro, a exclusão de registros do inventário e a gestão da Equipe ficam com Administradores. Para bloquear o acesso aos módulos de um membro com permissões personalizadas, desmarque todos os acessos no formulário de edição.
 
 ## Imagens publicadas pela main
 
@@ -110,7 +136,7 @@ Depois do próximo push na `main`, confira se o SHA exibido pelo Docker correspo
 
 1. Crie um projeto em **Novo projeto**.
 2. Em **Funcionários**, adicione alguém à equipe.
-3. Em **Equipamentos**, cadastre um computador com código e periféricos.
+3. Em **Equipamentos**, confira os computadores importados do inventário e do Zabbix, se configurado. Quem pode editar o projeto também pode cadastrar equipamentos manualmente.
 4. Em **Vínculos**, selecione a pessoa e o computador. Volte ao inventário e confira a coluna **Em uso por**.
 5. Em **Financeiro**, registre uma receita ou despesa. O saldo liquidado usa os lançamentos com situação **Pago**.
 6. Recarregue o navegador e confirme que os registros foram salvos.
@@ -162,15 +188,17 @@ Se a página não abrir, confira o estado com `docker compose ps -a` e os logs c
 
 ## Inventário e integração
 
-As páginas /usuarios e /componentes compartilham o inventário da instalação. Os registros de /projetos continuam separados por projeto. A permissão TI ou Comum e a situação são dados cadastrais. O Clerk controla o acesso e qualquer conta autenticada pode alterar o inventário.
+As páginas /usuarios e /componentes compartilham o inventário da instalação. Os registros de /projetos continuam separados por projeto. A classificação TI ou Comum e a situação são dados cadastrais do inventário. O acesso ao sistema segue o papel da conta no Clerk.
 
 Para desenvolvimento, configure DATABASE_URL, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY e CLERK_SECRET_KEY no .env. Execute npm run dev:local. Na atualização da VM, o comando prisma migrate deploy deve aplicar a migração 20261213000000_inventory antes de iniciar a nova versão.
 
 Para conferir a integração, cadastre um computador, vincule um usuário em /usuarios e confira o login em /componentes. Adicione um periférico e recarregue a página. Excluir o usuário libera o computador e preserva os periféricos. Excluir o computador remove os periféricos cadastrados nele.
 
+Quando a conta que cria o projeto pode visualizar Componentes, a aba **Equipamentos** recebe uma cópia do inventário e dos computadores do grupo monitorado no Zabbix. Em caso de nomes iguais, prevalece o cadastro do inventário. Se o Zabbix estiver indisponível, o projeto é criado com o inventário e mostra um aviso.
+
 ### Computadores monitorados no Zabbix
 
-Para habilitar a lista em Componentes, configure estas variáveis no `.env` da VM. Use o ID numérico do grupo dos PCs da sala e um token de uma conta que tenha acesso de leitura a esse grupo e aos métodos `host.get` e `item.get`.
+Para habilitar a lista em Componentes e a importação para novos projetos, configure estas variáveis no `.env` da VM. Use o ID numérico do grupo dos PCs da sala e um token de uma conta que tenha acesso de leitura a esse grupo e aos métodos `host.get` e `item.get`.
 
 ```dotenv
 ZABBIX_API_URL=https://zabbix.exemplo/zabbix/api_jsonrpc.php

@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "./db";
 
-const detail = {
+const operationalDetail = {
   members: {
     include: { employee: true },
     orderBy: { employee: { name: "asc" } },
@@ -11,6 +11,10 @@ const detail = {
     include: { projectMember: { include: { employee: true } }, component: true },
     orderBy: [{ assignedAt: "desc" }, { id: "desc" }],
   },
+} satisfies Prisma.ProjectInclude;
+
+const detail = {
+  ...operationalDetail,
   financialEntries: { orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }] },
 } satisfies Prisma.ProjectInclude;
 
@@ -23,8 +27,13 @@ export function listProjects() {
   });
 }
 
-export function findProject(projectId: string) {
-  return getDb().project.findUnique({ where: { id: projectId }, include: detail });
+export async function findProject(projectId: string, includeFinance: boolean): Promise<ProjectDetail | null> {
+  const db = getDb();
+  const where = { id: projectId };
+  if (includeFinance) return db.project.findUnique({ where, include: detail });
+
+  const project = await db.project.findUnique({ where, include: operationalDetail });
+  return project && { ...project, financialEntries: [] };
 }
 
 export function listAvailableEmployees(projectId: string) {
