@@ -2,6 +2,7 @@ import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PanelPage } from "@/lib/require-session";
+import { SettingsButton } from "./settings-button";
 
 const labels: Record<PanelPage, string> = {
   "/componentes": "Componentes",
@@ -34,7 +35,7 @@ export function DashboardShell({
           ))}
         </nav>
         {secondaryNavigation}
-        <button type="button" className="dashboard-settings">Configurações</button>
+        <SettingsButton />
       </aside>
 
       <main className="dashboard-main" id="conteudo">
