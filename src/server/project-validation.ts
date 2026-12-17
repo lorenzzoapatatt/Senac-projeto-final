@@ -44,13 +44,17 @@ export const employeeFields = z.object({
   username,
 });
 
+// An inventory computer can have 100 peripheral names of up to 120 characters each.
+export const projectPeripheralsMaxLength = 12_200;
+export const projectEquipmentNameMaxLength = 120;
+
 export const componentFields = z.object({
-  name: requiredText("o nome do equipamento", 120),
+  name: requiredText("o nome do equipamento", projectEquipmentNameMaxLength),
   code: optionalText(60),
   brand: optionalText(80),
   sector: optionalText(80),
   description: optionalText(2000),
-  peripherals: optionalText(1000),
+  peripherals: optionalText(projectPeripheralsMaxLength),
 });
 
 export const assignmentFields = z.object({

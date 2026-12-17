@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireSession } from "@/lib/require-session";
+import { hasPermission, permissionDenied, requireSession } from "@/lib/require-session";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 
@@ -17,12 +17,12 @@ const command = z.discriminatedUnion("type", [
     type: z.literal("usuario"), id: id.nullable(),
     nome: text(120), login: text(48).regex(/^[a-z0-9._-]+$/i).toLowerCase(),
     setor: text(80), permissao: z.enum(["TI", "Comum"]),
-    situacao: z.enum(["Ativo", "Inativo"]), computadorId: id.nullable(),
+    situacao: z.enum(["Ativo", "Inativo"]), computadorId: id.nullable().optional(),
   }),
   z.object({
     type: z.literal("computador"), id: id.nullable(),
     nome: text(120), setor: text(80), descricao: z.string().trim().max(2000),
-    usuarioId: id.nullable(),
+    usuarioId: id.nullable().optional(),
   }),
   z.object({ type: z.literal("perifericos"), id, perifericos: z.array(peripheral).max(100) }),
   z.object({ type: z.literal("excluirUsuario"), id }),
@@ -30,10 +30,23 @@ const command = z.discriminatedUnion("type", [
 ]);
 
 export async function alterarInventario(input: unknown) {
-  await requireSession();
+  const access = await requireSession();
+
   const result = command.safeParse(input);
   if (!result.success) return "Confira os campos e os limites de tamanho. Use apenas letras sem acento, números, ponto, hífen ou _ no login.";
   const item = result.data;
+  const excluindo = item.type === "excluirUsuario" || item.type === "excluirComputador";
+  const alterandoUsuario = item.type === "usuario" || item.type === "excluirUsuario";
+  const required = alterandoUsuario ? "usuarios:editar" : "componentes:editar";
+  if (!hasPermission(access, required)) return permissionDenied;
+  if (excluindo && !hasPermission(access, "inventario:excluir")) return permissionDenied;
+
+  const vinculando = (item.type === "usuario" && item.computadorId !== undefined)
+    || (item.type === "computador" && item.usuarioId !== undefined);
+  if (vinculando && !hasPermission(access, alterandoUsuario ? "componentes:editar" : "usuarios:editar")) {
+    return permissionDenied;
+  }
+
   try {
     const db = getDb();
     switch (item.type) {
@@ -43,6 +56,7 @@ export async function alterarInventario(input: unknown) {
           const user = id
             ? await tx.inventoryUser.update({ where: { id }, data })
             : await tx.inventoryUser.create({ data });
+          if (computadorId === undefined) return;
           await tx.inventoryComputer.updateMany({
             where: { usuarioId: user.id }, data: { usuarioId: null },
           });

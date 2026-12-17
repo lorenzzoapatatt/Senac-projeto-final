@@ -1,9 +1,8 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
+import { DashboardShell } from "@/components/dashboard-shell";
 import { alterarInventario } from "../inventario";
 import { useState } from "react";
-import Link from "next/link";
 import styles from "../componentes/componentes.module.css";
 import usuariosStyles from "./usuarios.module.css";
 
@@ -25,7 +24,10 @@ const formularioInicial = {
     computadorId: ""
 };
 
-export default function Painel({ usuarios, computadores }) {
+export default function Painel({
+    usuarios, computadores, podeEditar, podeExcluir,
+    podeVerComponentes, podeVincular, paginas,
+}) {
 
 
     const [pesquisa, setPesquisa] = useState("");
@@ -63,9 +65,10 @@ export default function Painel({ usuarios, computadores }) {
     // Salvar usuário
     async function salvarUsuario(evento) {
         evento.preventDefault();
+        const { computadorId, ...dados } = formulario;
         const erro = await alterarInventario({
-            ...formulario, type: "usuario", id: editando,
-            computadorId: formulario.computadorId || null,
+            ...dados, type: "usuario", id: editando,
+            ...(podeVincular && { computadorId: computadorId || null }),
         });
         if (erro) return alert(erro);
         fecharModal();
@@ -115,251 +118,194 @@ export default function Painel({ usuarios, computadores }) {
     ).length;
 
     return (
-        <div className={styles.container}>
+        <DashboardShell
+            currentPage="/usuarios"
+            pages={paginas}
+            search={{ label: "Pesquisar usuários", value: pesquisa, onChange: setPesquisa }}
+        >
 
-            {/* Menu lateral */}
-            <aside className={styles.sidebar}>
+            <h1>Usuários</h1>
 
-                <h2>PROGRAMA</h2>
+            <p>
+                Gerencie os usuários e seus equipamentos vinculados.
+            </p>
 
-                <nav className={usuariosStyles.menu}>
+            {/* Indicadores */}
+            <div className={usuariosStyles.indicators}>
 
-                    <Link href="/componentes">
-                        Componentes
-                    </Link>
+                <article className={usuariosStyles.indicator}>
 
-                    <Link
-                        href="/usuarios"
-                        className={usuariosStyles.active}
-                        aria-current="page">
-                        Usuários
-                    </Link>
-
-                    <Link href="/projetos">Projetos</Link>
-                </nav>
-
-                <button className={styles.settings}>
-                    Configurações
-                </button>
-
-            </aside>
-
-            <main className={styles.main}>
-
-                {/* Cabeçalho */}
-                <header className={styles.header}>
-
-                    <input
-                        type="search"
-                        className={styles.search}
-                        placeholder="Pesquisar..."
-                        aria-label="Pesquisar usuários"
-                        value={pesquisa}
-                        onChange={e => setPesquisa(e.target.value)}
-                    />
-
-                    <button
-                        className={styles.iconButton}
-                        aria-label="Ajuda">
-                        ?
-                    </button>
-
-                    <button
-                        className={styles.iconButton}
-                        aria-label="Notificações">
-                        🔔
-                    </button>
-
-                    <UserButton />
-
-                </header>
-
-                {/* Conteúdo principal */}
-                <section className={styles.content}>
-
-                    <h1>Usuários</h1>
-
-                    <p>
-                        Gerencie os usuários e seus equipamentos vinculados.
-                    </p>
-
-                    {/* Indicadores */}
-                    <div className={usuariosStyles.indicators}>
-
-                        <article className={usuariosStyles.indicator}>
-
-                            <div className={usuariosStyles.indicatorIcon}>
-                                👥
-                            </div>
-
-                            <div>
-                                <span>Total de usuários</span>
-                                <h2>{totalUsuarios}</h2>
-                            </div>
-
-                        </article>
-
-                        <article className={usuariosStyles.indicator}>
-
-                            <div className={usuariosStyles.indicatorIcon}>
-                                ✓
-                            </div>
-
-                            <div>
-                                <span>Usuários ativos</span>
-                                <h2>{usuariosAtivos}</h2>
-                            </div>
-
-                        </article>
-
-                        <article className={usuariosStyles.indicator}>
-
-                            <div className={usuariosStyles.indicatorIcon}>
-                                ✕
-                            </div>
-
-                            <div>
-                                <span>Usuários inativos</span>
-                                <h2>{usuariosInativos}</h2>
-                            </div>
-
-                        </article>
-
+                    <div className={usuariosStyles.indicatorIcon}>
+                        👥
                     </div>
 
-                    {/* Cabeçalho da tabela */}
-                    <div className={usuariosStyles.tableHeader}>
-                        <h2>Usuários cadastrados</h2>
-
-                        <button
-                            className={styles.saveButton}
-                            onClick={abrirCadastro}>
-                            + Novo usuário
-                        </button>
-
+                    <div>
+                        <span>Total de usuários</span>
+                        <h2>{totalUsuarios}</h2>
                     </div>
 
-                    {/* Tabela */}
-                    <div className={usuariosStyles.tableContainer}>
+                </article>
 
-                        <table className={usuariosStyles.table}>
-                            <thead>
-                                <tr>
-                                    <th>Usuário</th>
-                                    <th>Setor</th>
-                                    <th>Permissão</th>
-                                    <th>Situação</th>
-                                    <th>Computador</th>
-                                    <th>Ações</th>
-                                </tr>
-                            </thead>
+                <article className={usuariosStyles.indicator}>
 
-                            <tbody>
+                    <div className={usuariosStyles.indicatorIcon}>
+                        ✓
+                    </div>
 
-                                {usuariosFiltrados.map(usuario => (
+                    <div>
+                        <span>Usuários ativos</span>
+                        <h2>{usuariosAtivos}</h2>
+                    </div>
 
-                                    <tr key={usuario.id}>
+                </article>
 
-                                        <td>
-                                            <div className={usuariosStyles.userInfo}>
+                <article className={usuariosStyles.indicator}>
 
-                                                <div className={usuariosStyles.avatar}>
-                                                    {usuario.nome
-                                                        .split(" ")
-                                                        .filter(Boolean)
-                                                        .slice(0, 2)
-                                                        .map(palavra => palavra[0])
-                                                        .join("")
-                                                        .toUpperCase()}
-                                                </div>
+                    <div className={usuariosStyles.indicatorIcon}>
+                        ✕
+                    </div>
 
-                                                <div>
-                                                    <strong>{usuario.nome}</strong>
-                                                    <span>{usuario.login}</span>
-                                                </div>
+                    <div>
+                        <span>Usuários inativos</span>
+                        <h2>{usuariosInativos}</h2>
+                    </div>
 
-                                            </div>
-                                        </td>
+                </article>
 
-                                        <td>{usuario.setor}</td>
-                                        <td>
-                                            <span className={usuariosStyles.permission}>
-                                                {usuario.permissao}
-                                            </span>
-                                        </td>
+            </div>
 
-                                        <td>
-                                            <span className={usuariosStyles.status}>
+            {/* Cabeçalho da tabela */}
+            <div className={usuariosStyles.tableHeader}>
+                <h2>Usuários cadastrados</h2>
 
-                                                <span
-                                                    className={
-                                                        usuario.situacao === "Ativo"
-                                                            ? usuariosStyles.statusActive
-                                                            : usuariosStyles.statusInactive
-                                                    }
-                                                    aria-hidden="true"
-                                                />
+                {podeEditar && (
+                    <button
+                        className={styles.saveButton}
+                        onClick={abrirCadastro}>
+                        + Novo usuário
+                    </button>
+                )}
 
-                                                {usuario.situacao}
+            </div>
 
-                                            </span>
-                                        </td>
+            {/* Tabela */}
+            <div className={usuariosStyles.tableContainer}>
 
-                                        <td>
-                                            <span className={
-                                                usuario.computador === "Não vinculado"
-                                                    ? usuariosStyles.unlinked
-                                                    : usuariosStyles.linked
-                                            }>
-                                                {usuario.computador}
-                                            </span>
-                                        </td>
+                <table className={usuariosStyles.table}>
+                    <thead>
+                        <tr>
+                            <th>Usuário</th>
+                            <th>Setor</th>
+                            <th>Permissão</th>
+                            <th>Situação</th>
+                            {podeVerComponentes && <th>Computador</th>}
+                            {podeEditar && <th>Ações</th>}
+                        </tr>
+                    </thead>
 
-                                        <td>
-                                            <div className={usuariosStyles.actions}>
+                    <tbody>
 
-                                                <button
-                                                    className={styles.editButton}
-                                                    onClick={() => editarUsuario(usuario)}>
-                                                    Editar
-                                                </button>
+                        {usuariosFiltrados.map(usuario => (
 
+                            <tr key={usuario.id}>
+
+                                <td>
+                                    <div className={usuariosStyles.userInfo}>
+
+                                        <div className={usuariosStyles.avatar}>
+                                            {usuario.nome
+                                                .split(" ")
+                                                .filter(Boolean)
+                                                .slice(0, 2)
+                                                .map(palavra => palavra[0])
+                                                .join("")
+                                                .toUpperCase()}
+                                        </div>
+
+                                        <div>
+                                            <strong>{usuario.nome}</strong>
+                                            <span>{usuario.login}</span>
+                                        </div>
+
+                                    </div>
+                                </td>
+
+                                <td>{usuario.setor}</td>
+                                <td>
+                                    <span className={usuariosStyles.permission}>
+                                        {usuario.permissao}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span className={usuariosStyles.status}>
+
+                                        <span
+                                            className={
+                                                usuario.situacao === "Ativo"
+                                                    ? usuariosStyles.statusActive
+                                                    : usuariosStyles.statusInactive
+                                            }
+                                            aria-hidden="true"
+                                        />
+
+                                        {usuario.situacao}
+
+                                    </span>
+                                </td>
+
+                                {podeVerComponentes && (
+                                    <td>
+                                        <span className={usuario.computador === "Não vinculado"
+                                            ? usuariosStyles.unlinked
+                                            : usuariosStyles.linked}>
+                                            {usuario.computador}
+                                        </span>
+                                    </td>
+                                )}
+
+                                {podeEditar && (
+                                    <td>
+                                        <div className={usuariosStyles.actions}>
+                                            <button
+                                                className={styles.editButton}
+                                                onClick={() => editarUsuario(usuario)}>
+                                                Editar
+                                            </button>
+                                            {podeExcluir && (
                                                 <button
                                                     className={styles.deleteButton}
                                                     aria-label={`Excluir ${usuario.nome}`}
                                                     onClick={() => excluirUsuario(usuario.id)}>
                                                     ×
                                                 </button>
-
-                                            </div>
-                                        </td>
-
-                                    </tr>
-
-                                ))}
-
-                                {usuariosFiltrados.length === 0 && (
-                                    <tr>
-                                        <td
-                                            colSpan={6}
-                                            className={usuariosStyles.empty}>
-                                            Nenhum usuário encontrado.
-                                        </td>
-                                    </tr>
+                                            )}
+                                        </div>
+                                    </td>
                                 )}
 
-                            </tbody>
+                            </tr>
 
-                        </table>
+                        ))}
 
-                    </div>
+                        {usuariosFiltrados.length === 0 && (
+                            <tr>
+                                <td
+                                    colSpan={4 + Number(podeEditar) + Number(podeVerComponentes)}
+                                    className={usuariosStyles.empty}>
+                                    Nenhum usuário encontrado.
+                                </td>
+                            </tr>
+                        )}
 
-                </section>
+                    </tbody>
 
-            </main>
+                </table>
+
+            </div>
 
             {/* Formulário de cadastro e edição */}
-            {modalAberto && (
+            {podeEditar && modalAberto && (
 
                 <div
                     className={styles.overlay}
@@ -516,28 +462,30 @@ export default function Painel({ usuarios, computadores }) {
                             </fieldset>
 
                             {/* Computador */}
-                            <label>
-                                Computador vinculado
+                            {podeVincular && (
+                                <label>
+                                    Computador vinculado
 
-                                <select
-                                    className={usuariosStyles.select}
-                                    name="computadorId"
-                                    value={formulario.computadorId}
-                                    onChange={atualizarCampo}>
+                                    <select
+                                        className={usuariosStyles.select}
+                                        name="computadorId"
+                                        value={formulario.computadorId}
+                                        onChange={atualizarCampo}>
 
-                                    <option value="">
-                                        Não vinculado
-                                    </option>
-
-                                    {computadoresDisponiveis.map(pc => (
-                                        <option key={pc.id} value={pc.id}>
-                                            {pc.nome}
+                                        <option value="">
+                                            Não vinculado
                                         </option>
-                                    ))}
 
-                                </select>
+                                        {computadoresDisponiveis.map(pc => (
+                                            <option key={pc.id} value={pc.id}>
+                                                {pc.nome}
+                                            </option>
+                                        ))}
 
-                            </label>
+                                    </select>
+
+                                </label>
+                            )}
 
                             {/* Botões */}
                             <div className={styles.formActions}>
@@ -564,6 +512,6 @@ export default function Painel({ usuarios, computadores }) {
 
             )}
 
-        </div>
+        </DashboardShell>
     );
 }

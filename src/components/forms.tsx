@@ -4,6 +4,7 @@ import type { FormState } from "@/app/actions";
 import { dateInput, today } from "@/lib/format";
 import { projectHref } from "@/lib/project-navigation";
 import type { AvailableEmployee, ProjectDetail } from "@/server/project-queries";
+import { projectEquipmentNameMaxLength, projectPeripheralsMaxLength } from "@/server/project-validation";
 import { ActionForm, EmployeeFields } from "./action-form";
 
 const priorities = { LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta" };
@@ -27,7 +28,7 @@ function FormPanel({ cancel, title, action, children }: {
   );
 }
 
-export function ProjectForm({ project }: { project?: ProjectDetail }) {
+export function ProjectForm({ project, copyComputers }: { project?: ProjectDetail; copyComputers?: boolean }) {
   return (
     <FormPanel
       cancel={project ? projectHref(project.id) : "/projetos"}
@@ -40,6 +41,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
       <label className="full">Descrição
         <textarea name="description" maxLength={2000} rows={3} defaultValue={project?.description ?? ""} />
       </label>
+      {copyComputers && <p className="full">Os computadores do inventário e do grupo monitorado no Zabbix, quando configurado, serão copiados para Equipamentos.</p>}
     </FormPanel>
   );
 }
@@ -80,12 +82,12 @@ export function ComponentForm({ project, component }: { project: ProjectDetail; 
       title={component ? "Editar equipamento" : "Novo equipamento"}
       action={saveComponent.bind(null, project.id, component?.id ?? null)}
     >
-      <label>Nome do equipamento<input name="name" required maxLength={120} defaultValue={component?.name} /></label>
+      <label>Nome do equipamento<input name="name" required maxLength={projectEquipmentNameMaxLength} defaultValue={component?.name} /></label>
       <label>Código<input name="code" maxLength={60} defaultValue={component?.code ?? ""} /></label>
       <label>Marca<input name="brand" maxLength={80} defaultValue={component?.brand ?? ""} /></label>
       <label>Setor<input name="sector" maxLength={80} defaultValue={component?.sector ?? ""} /></label>
       <label className="full">Periféricos
-        <textarea name="peripherals" rows={2} maxLength={1000} defaultValue={component?.peripherals ?? ""} />
+        <textarea name="peripherals" rows={2} maxLength={projectPeripheralsMaxLength} defaultValue={component?.peripherals ?? ""} />
       </label>
       <label className="full">Descrição
         <textarea name="description" rows={2} maxLength={2000} defaultValue={component?.description ?? ""} />
