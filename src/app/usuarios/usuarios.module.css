@@ -426,3 +426,19 @@
 .passwordToggle:hover { background: #e7effc; color: #172b46; }
 .passwordToggle:focus-visible { outline: 2px solid #3979e8; }
 .passwordHint { color: #64748b; font-size: 12px; line-height: 1.5; }
+
+.vinculo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vinculo select {
+    max-width: 260px;
+    padding: 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+    color: inherit;
+}

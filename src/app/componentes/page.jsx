@@ -1,6 +1,7 @@
 import { canOpenPanel, hasPermission, requirePanelSession, visiblePanels } from "@/lib/require-session";
 import { getDb } from "@/server/db";
 import { getNetworkComputers } from "@/server/zabbix";
+import { inventoryAccounts } from "@/server/inventory-accounts";
 import Painel from "./Painel";
 
 export default async function Page() {
@@ -10,14 +11,11 @@ export default async function Page() {
   const podeVincular = podeEditar && hasPermission(access, "usuarios:editar");
   const db = getDb();
   const [usuarios, computadores, rede] = await Promise.all([
-    podeVincular ? db.inventoryUser.findMany({
-      select: { id: true, login: true },
-      orderBy: { nome: "asc" },
-    }) : [],
+    podeVerUsuarios ? inventoryAccounts() : [],
     db.inventoryComputer.findMany({
       select: {
         id: true, nome: true, setor: true, descricao: true, perifericos: true,
-        usuarioId: podeVerUsuarios,
+        clerkUserId: podeVerUsuarios,
         usuario: podeVerUsuarios ? { select: { login: true } } : false,
       },
       orderBy: { nome: "asc" },
@@ -25,16 +23,21 @@ export default async function Page() {
     getNetworkComputers(),
   ]);
 
+  const porId = new Map(usuarios.map(u => [u.id, u]));
   return <Painel
     podeEditar={podeEditar}
     podeExcluir={hasPermission(access, "inventario:excluir")}
     podeVerUsuarios={podeVerUsuarios}
     podeVincular={podeVincular}
     paginas={visiblePanels(access)}
-    usuarios={usuarios}
+    usuarios={podeVincular ? usuarios.filter(u => u.disponivel) : []}
     rede={rede}
     computadores={computadores.map(pc => ({
-      ...pc, usuario: pc.usuario?.login ?? "Não vinculado", modelo: "Não informado",
+      ...pc, modelo: "Não informado",
+      usuario: pc.clerkUserId
+        ? porId.get(pc.clerkUserId)?.login ?? "Conta indisponível"
+        : pc.usuario ? pc.usuario.login + " (cadastro antigo)" : "Não vinculado",
+      manterVinculo: Boolean(pc.usuario || (pc.clerkUserId && !porId.get(pc.clerkUserId)?.disponivel)),
     }))}
   />;
 }

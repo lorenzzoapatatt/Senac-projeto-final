@@ -1,517 +1,105 @@
 "use client";
 
+import { useState } from "react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { alterarInventario } from "../inventario";
-import { useState } from "react";
-import styles from "../componentes/componentes.module.css";
-import usuariosStyles from "./usuarios.module.css";
+import styles from "./usuarios.module.css";
 
-const setores = [
-    "Contabilidade",
-    "Financeiro",
-    "TI",
-    "Recepção",
-    "Comercial",
-    "RH"
-];
+function Vinculo({ usuario, livres }) {
+    const atual = usuario.computadorId ?? "";
+    const [selecionado, selecionar] = useState(atual);
+    const [salvando, salvar] = useState(false);
+    const [erro, mostrarErro] = useState("");
 
-const formularioInicial = {
-    nome: "",
-    login: "",
-    setor: "",
-    permissao: "Comum",
-    situacao: "Ativo",
-    computadorId: ""
-};
-
-export default function Painel({
-    usuarios, computadores, podeEditar, podeExcluir,
-    podeVerComponentes, podeVincular, paginas,
-}) {
-
-
-    const [pesquisa, setPesquisa] = useState("");
-    const [modalAberto, setModalAberto] = useState(false);
-    const [editando, setEditando] = useState(null);
-
-    const [formulario, setFormulario] = useState({
-        ...formularioInicial
-    });
-
-    // Abrir cadastro
-    function abrirCadastro() {
-        setEditando(null);
-        setFormulario({ ...formularioInicial });
-        setModalAberto(true);
-    }
-
-    // Fechar formulário
-    function fecharModal() {
-        setModalAberto(false);
-        setEditando(null);
-        setFormulario({ ...formularioInicial });
-    }
-
-    // Atualizar campos
-    function atualizarCampo(evento) {
-        const { name, value } = evento.target;
-
-        setFormulario(anterior => ({
-            ...anterior,
-            [name]: value
-        }));
-    }
-
-    // Salvar usuário
-    async function salvarUsuario(evento) {
+    async function enviar(evento) {
         evento.preventDefault();
-        const { computadorId, ...dados } = formulario;
-        const erro = await alterarInventario({
-            ...dados, type: "usuario", id: editando,
-            ...(podeVincular && { computadorId: computadorId || null }),
-        });
-        if (erro) return alert(erro);
-        fecharModal();
+        salvar(true);
+        mostrarErro("");
+        try {
+            const falha = await alterarInventario({
+                type: "vinculo", clerkUserId: usuario.id, computadorId: selecionado || null,
+            });
+            if (falha) mostrarErro(falha);
+        } catch {
+            mostrarErro("Não foi possível salvar. Atualize a página e tente novamente.");
+        } finally {
+            salvar(false);
+        }
     }
-
-    function editarUsuario(usuario) {
-        setEditando(usuario.id);
-        setFormulario({ ...usuario });
-        setModalAberto(true);
-    }
-
-    async function excluirUsuario(id) {
-        if (!window.confirm("Deseja realmente excluir este usuário?")) return;
-        const erro = await alterarInventario({ type: "excluirUsuario", id });
-        if (erro) alert(erro);
-    }
-
-    const computadoresDisponiveis = computadores.filter(pc =>
-        !pc.usuarioId || pc.usuarioId === editando
-    );
-
-    // Pesquisa
-    const usuariosFiltrados = usuarios.filter(usuario =>
-        [
-            usuario.nome,
-            usuario.login,
-            usuario.setor,
-            usuario.permissao,
-            usuario.situacao,
-            usuario.computador
-        ].some(campo =>
-            campo.toLowerCase().includes(
-                pesquisa.trim().toLowerCase()
-            )
-        )
-    );
-
-    // Indicadores
-    const totalUsuarios = usuarios.length;
-
-    const usuariosAtivos = usuarios.filter(usuario =>
-        usuario.situacao === "Ativo"
-    ).length;
-
-    const usuariosInativos = usuarios.filter(usuario =>
-        usuario.situacao === "Inativo"
-    ).length;
 
     return (
-        <DashboardShell
-            currentPage="/usuarios"
-            pages={paginas}
-            search={{ label: "Pesquisar usuários", value: pesquisa, onChange: setPesquisa }}
-        >
-
-            <h1>Usuários</h1>
-
-            <p>
-                Gerencie os usuários e seus equipamentos vinculados.
-            </p>
-
-            {/* Indicadores */}
-            <div className={usuariosStyles.indicators}>
-
-                <article className={usuariosStyles.indicator}>
-
-                    <div className={usuariosStyles.indicatorIcon}>
-                        👥
-                    </div>
-
-                    <div>
-                        <span>Total de usuários</span>
-                        <h2>{totalUsuarios}</h2>
-                    </div>
-
-                </article>
-
-                <article className={usuariosStyles.indicator}>
-
-                    <div className={usuariosStyles.indicatorIcon}>
-                        ✓
-                    </div>
-
-                    <div>
-                        <span>Usuários ativos</span>
-                        <h2>{usuariosAtivos}</h2>
-                    </div>
-
-                </article>
-
-                <article className={usuariosStyles.indicator}>
-
-                    <div className={usuariosStyles.indicatorIcon}>
-                        ✕
-                    </div>
-
-                    <div>
-                        <span>Usuários inativos</span>
-                        <h2>{usuariosInativos}</h2>
-                    </div>
-
-                </article>
-
-            </div>
-
-            {/* Cabeçalho da tabela */}
-            <div className={usuariosStyles.tableHeader}>
-                <h2>Usuários cadastrados</h2>
-
-                {podeEditar && (
-                    <button
-                        className={styles.saveButton}
-                        onClick={abrirCadastro}>
-                        + Novo usuário
-                    </button>
-                )}
-
-            </div>
-
-            {/* Tabela */}
-            <div className={usuariosStyles.tableContainer}>
-
-                <table className={usuariosStyles.table}>
-                    <thead>
-                        <tr>
-                            <th>Usuário</th>
-                            <th>Setor</th>
-                            <th>Permissão</th>
-                            <th>Situação</th>
-                            {podeVerComponentes && <th>Computador</th>}
-                            {podeEditar && <th>Ações</th>}
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {usuariosFiltrados.map(usuario => (
-
-                            <tr key={usuario.id}>
-
-                                <td>
-                                    <div className={usuariosStyles.userInfo}>
-
-                                        <div className={usuariosStyles.avatar}>
-                                            {usuario.nome
-                                                .split(" ")
-                                                .filter(Boolean)
-                                                .slice(0, 2)
-                                                .map(palavra => palavra[0])
-                                                .join("")
-                                                .toUpperCase()}
-                                        </div>
-
-                                        <div>
-                                            <strong>{usuario.nome}</strong>
-                                            <span>{usuario.login}</span>
-                                        </div>
-
-                                    </div>
-                                </td>
-
-                                <td>{usuario.setor}</td>
-                                <td>
-                                    <span className={usuariosStyles.permission}>
-                                        {usuario.permissao}
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <span className={usuariosStyles.status}>
-
-                                        <span
-                                            className={
-                                                usuario.situacao === "Ativo"
-                                                    ? usuariosStyles.statusActive
-                                                    : usuariosStyles.statusInactive
-                                            }
-                                            aria-hidden="true"
-                                        />
-
-                                        {usuario.situacao}
-
-                                    </span>
-                                </td>
-
-                                {podeVerComponentes && (
-                                    <td>
-                                        <span className={usuario.computador === "Não vinculado"
-                                            ? usuariosStyles.unlinked
-                                            : usuariosStyles.linked}>
-                                            {usuario.computador}
-                                        </span>
-                                    </td>
-                                )}
-
-                                {podeEditar && (
-                                    <td>
-                                        <div className={usuariosStyles.actions}>
-                                            <button
-                                                className={styles.editButton}
-                                                onClick={() => editarUsuario(usuario)}>
-                                                Editar
-                                            </button>
-                                            {podeExcluir && (
-                                                <button
-                                                    className={styles.deleteButton}
-                                                    aria-label={`Excluir ${usuario.nome}`}
-                                                    onClick={() => excluirUsuario(usuario.id)}>
-                                                    ×
-                                                </button>
-                                            )}
-                                        </div>
-                                    </td>
-                                )}
-
-                            </tr>
-
-                        ))}
-
-                        {usuariosFiltrados.length === 0 && (
-                            <tr>
-                                <td
-                                    colSpan={4 + Number(podeEditar) + Number(podeVerComponentes)}
-                                    className={usuariosStyles.empty}>
-                                    Nenhum usuário encontrado.
-                                </td>
-                            </tr>
-                        )}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {/* Formulário de cadastro e edição */}
-            {podeEditar && modalAberto && (
-
-                <div
-                    className={styles.overlay}
-                    onClick={fecharModal}>
-
-                    <div
-                        className={styles.modal}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="titulo-usuario"
-                        onClick={e => e.stopPropagation()}
-                        onKeyDown={e => {
-                            if (e.key === "Escape") {
-                                fecharModal();
-                            }
-                        }}>
-
-                        <div className={styles.modalHeader}>
-
-                            <h2 id="titulo-usuario">
-                                {editando !== null
-                                    ? "Editar usuário"
-                                    : "Novo usuário"}
-                            </h2>
-
-                            <button
-                                className={styles.closeButton}
-                                aria-label="Fechar formulário"
-                                onClick={fecharModal}>
-                                ×
-                            </button>
-
-                        </div>
-
-                        <p className={usuariosStyles.formSubtitle}>
-                            Preencha as informações do funcionário.
-                        </p>
-
-                        <form
-                            className={styles.form}
-                            onSubmit={salvarUsuario}>
-
-                            {/* Nome completo */}
-                            <label>
-                                Nome completo
-
-                                <input
-                                    name="nome"
-                                    placeholder="Nome do funcionário"
-                                    value={formulario.nome}
-                                    onChange={atualizarCampo}
-                                    autoFocus
-                                    required
-                                />
-
-                            </label>
-
-                            {/* Login */}
-                            <label>
-                                Nome de usuário
-
-                                <input
-                                    name="login"
-                                    placeholder="Ex.: erodrigues"
-                                    value={formulario.login}
-                                    onChange={atualizarCampo}
-                                    required
-                                />
-
-                            </label>
-
-                            <small>Este cadastro não cria acesso ao sistema. A senha é gerenciada pelo Clerk.</small>
-
-                            {/* Setor */}
-                            <label>
-                                Setor
-
-                                <select
-                                    className={usuariosStyles.select}
-                                    name="setor"
-                                    value={formulario.setor}
-                                    onChange={atualizarCampo}
-                                    required>
-
-                                    <option value="" disabled>
-                                        Selecione o setor
-                                    </option>
-
-                                    {setores.map(setor => (
-                                        <option key={setor} value={setor}>
-                                            {setor}
-                                        </option>
-                                    ))}
-
-                                </select>
-
-                            </label>
-
-                            {/* Permissão */}
-                            <label>
-                                Permissão
-
-                                <select
-                                    className={usuariosStyles.select}
-                                    name="permissao"
-                                    value={formulario.permissao}
-                                    onChange={atualizarCampo}
-                                    required>
-
-                                    <option value="TI">TI</option>
-                                    <option value="Comum">Comum</option>
-
-                                </select>
-
-                            </label>
-
-                            {/* Situação */}
-                            <fieldset className={usuariosStyles.radioFieldset}>
-
-                                <legend>Situação</legend>
-
-                                <div className={usuariosStyles.radioGroup}>
-
-                                    <label className={usuariosStyles.radioOption}>
-
-                                        <input
-                                            type="radio"
-                                            name="situacao"
-                                            value="Ativo"
-                                            checked={formulario.situacao === "Ativo"}
-                                            onChange={atualizarCampo}
-                                        />
-
-                                        <span>Ativo</span>
-
-                                    </label>
-
-                                    <label className={usuariosStyles.radioOption}>
-
-                                        <input
-                                            type="radio"
-                                            name="situacao"
-                                            value="Inativo"
-                                            checked={formulario.situacao === "Inativo"}
-                                            onChange={atualizarCampo}
-                                        />
-
-                                        <span>Inativo</span>
-
-                                    </label>
-
-                                </div>
-
-                            </fieldset>
-
-                            {/* Computador */}
-                            {podeVincular && (
-                                <label>
-                                    Computador vinculado
-
-                                    <select
-                                        className={usuariosStyles.select}
-                                        name="computadorId"
-                                        value={formulario.computadorId}
-                                        onChange={atualizarCampo}>
-
-                                        <option value="">
-                                            Não vinculado
-                                        </option>
-
-                                        {computadoresDisponiveis.map(pc => (
-                                            <option key={pc.id} value={pc.id}>
-                                                {pc.nome}
-                                            </option>
-                                        ))}
-
-                                    </select>
-
-                                </label>
-                            )}
-
-                            {/* Botões */}
-                            <div className={styles.formActions}>
-                                <button
-                                    type="button"
-                                    className={styles.cancelButton}
-                                    onClick={fecharModal}>
-                                    Cancelar
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    className={styles.saveButton}>
-                                    Salvar
-                                </button>
-
-                            </div>
-
-                        </form>
-
-                    </div>
-
-                </div>
-
+        <form onSubmit={enviar} className={styles.vinculo}>
+            <select aria-label={"Computador de " + usuario.login} value={selecionado}
+                onChange={evento => selecionar(evento.target.value)} disabled={salvando}>
+                <option value="">Não vinculado</option>
+                {atual && <option value={atual}>{usuario.computador}</option>}
+                {usuario.disponivel && livres.map(pc => (
+                    <option key={pc.id} value={pc.id}>{pc.nome} — {pc.setor}</option>
+                ))}
+            </select>
+            {selecionado !== atual && (
+                <button className="button primary compact" disabled={salvando}>
+                    {salvando ? "Salvando…" : selecionado ? "Salvar" : "Desvincular"}
+                </button>
             )}
+            {erro && <span className="form-error" role="alert">{erro}</span>}
+        </form>
+    );
+}
 
+export default function Painel({ usuarios, livres, antigos, podeVerComponentes, podeVincular, paginas }) {
+    const [pesquisa, setPesquisa] = useState("");
+    const busca = pesquisa.trim().toLowerCase();
+    const filtrados = usuarios.filter(u => [u.nome, u.login, u.setor, u.computador]
+        .some(campo => campo?.toLowerCase().includes(busca)));
+    const vinculados = usuarios.filter(u => u.computadorId).length;
+
+    return (
+        <DashboardShell currentPage="/usuarios" pages={paginas}
+            search={{ label: "Pesquisar usuários", value: pesquisa, onChange: setPesquisa }}>
+            <h1>Usuários</h1>
+            <p>As contas aparecem aqui automaticamente após o cadastro.</p>
+            {podeVerComponentes && (
+                <div className={styles.indicators}>
+                    {[
+                        ["Contas cadastradas", usuarios.length],
+                        ["Com computador", vinculados],
+                        ["Sem computador", usuarios.length - vinculados],
+                    ].map(([titulo, valor]) => (
+                        <article className={styles.indicator} key={titulo}>
+                            <div><span>{titulo}</span><h2>{valor}</h2></div>
+                        </article>
+                    ))}
+                </div>
+            )}
+            {antigos > 0 && <p className="notice">
+                Computadores com cadastro antigo: {antigos}. Em Componentes, edite cada PC para selecionar a conta correta.
+            </p>}
+            {podeVincular && <p>Escolha um PC disponível e salve. Para liberar o PC, selecione “Não vinculado”.</p>}
+            <div className={styles.tableContainer}>
+                <table className={styles.table}>
+                    <thead><tr>
+                        <th>Conta</th><th>E-mail ou login</th><th>Situação</th>
+                        {podeVerComponentes && <><th>Setor do PC</th><th>Computador</th></>}
+                    </tr></thead>
+                    <tbody>
+                        {filtrados.map(u => (
+                            <tr key={u.id}>
+                                <td>{u.nome || "—"}</td>
+                                <td>{u.login}</td>
+                                <td>{u.disponivel ? "Verificada" : "Indisponível"}</td>
+                                {podeVerComponentes && <>
+                                    <td>{u.setor || "—"}</td>
+                                    <td>{podeVincular && (u.disponivel || u.computadorId)
+                                        ? <Vinculo key={u.computadorId ?? "livre"} usuario={u} livres={livres} />
+                                        : u.computador || "Não vinculado"}</td>
+                                </>}
+                            </tr>
+                        ))}
+                        {!filtrados.length && <tr><td colSpan={podeVerComponentes ? 5 : 3}>Nenhuma conta encontrada.</td></tr>}
+                    </tbody>
+                </table>
+            </div>
         </DashboardShell>
     );
 }

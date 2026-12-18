@@ -26,7 +26,7 @@ export default function Painel({
     const [formulario, setFormulario] = useState({
         nome: "",
         setor: "",
-        usuarioId: "",
+        clerkUserId: "",
         descricao: ""
     });
 
@@ -37,7 +37,7 @@ export default function Painel({
         setFormulario({
             nome: "",
             setor: "",
-            usuarioId: "",
+            clerkUserId: "",
             descricao: ""
         });
 
@@ -57,10 +57,10 @@ export default function Painel({
     // Salvar computador
     async function salvarComponente(evento) {
         evento.preventDefault();
-        const { usuarioId, ...dados } = formulario;
+        const { clerkUserId, ...dados } = formulario;
         const erro = await alterarInventario({
             ...dados, type: "computador", id: editando,
-            ...(podeVincular && { usuarioId: usuarioId || null }),
+            ...(podeVincular && clerkUserId !== "manter" && { clerkUserId: clerkUserId || null }),
         });
         if (erro) return alert(erro);
         setModalAberto(false);
@@ -74,7 +74,7 @@ export default function Painel({
         setFormulario({
             nome: pc.nome,
             setor: pc.setor,
-            usuarioId: pc.usuarioId ?? "",
+            clerkUserId: pc.manterVinculo ? "manter" : pc.clerkUserId ?? "",
             descricao: pc.descricao
         });
 
@@ -284,12 +284,15 @@ export default function Painel({
 
                             {podeVincular && (
                                 <label>
-                                    Usuário
-                                    <select name="usuarioId" value={formulario.usuarioId} onChange={atualizarCampo}>
+                                    Conta cadastrada
+                                    <select name="clerkUserId" value={formulario.clerkUserId} onChange={atualizarCampo}>
+                                        {computadores.find(pc => pc.id === editando)?.manterVinculo && (
+                                            <option value="manter">Manter vínculo anterior</option>
+                                        )}
                                         <option value="">Não vinculado</option>
                                         {usuarios.filter(u => !computadores.some(pc =>
-                                            pc.usuarioId === u.id && pc.id !== editando
-                                        )).map(u => <option key={u.id} value={u.id}>{u.login}</option>)}
+                                            pc.clerkUserId === u.id && pc.id !== editando
+                                        )).map(u => <option key={u.id} value={u.id}>{u.nome ? u.nome + " — " : ""}{u.login}</option>)}
                                     </select>
                                 </label>
                             )}

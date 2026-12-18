@@ -74,7 +74,7 @@ Abra `/sign-up` e verifique seu e-mail com o código enviado pelo Clerk. Para en
 
 | Papel no Clerk | Acesso |
 | --- | --- |
-| `admin` (Administrador) | Consulta e altera projetos e inventário, pode excluir usuários e computadores do inventário e tem acesso ao Financeiro. |
+| `admin` (Administrador) | Consulta e altera projetos e inventário, pode excluir computadores do inventário e tem acesso ao Financeiro. |
 | `operador` (Operador) | Consulta, cria e edita projetos, funcionários, equipamentos, vínculos e registros do inventário. Pode gerenciar os periféricos de um computador. |
 | `consulta` (Consulta) | Visualiza somente Componentes, incluindo computadores e periféricos. |
 
@@ -188,11 +188,11 @@ Se a página não abrir, confira o estado com `docker compose ps -a` e os logs c
 
 ## Inventário e integração
 
-As páginas /usuarios e /componentes compartilham o inventário da instalação. Os registros de /projetos continuam separados por projeto. A classificação TI ou Comum e a situação são dados cadastrais do inventário. O acesso ao sistema segue o papel da conta no Clerk.
+Em **Usuários**, as contas vêm do Clerk. O vínculo usa o ID da conta e permanece válido se o e-mail mudar. Para vincular, escolha uma conta com e-mail principal verificado e sem bloqueio administrativo. Cada conta pode ter um PC e cada PC pode ter uma conta. O cadastro manual de usuários do inventário foi desativado.
 
-Para desenvolvimento, configure DATABASE_URL, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY e CLERK_SECRET_KEY no .env. Execute npm run dev:local. Na atualização da VM, o comando prisma migrate deploy deve aplicar a migração 20261213000000_inventory antes de iniciar a nova versão.
+Para desenvolvimento, configure DATABASE_URL, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY e CLERK_SECRET_KEY no .env. Execute npm run dev:local. Na atualização da VM, o comando prisma migrate deploy deve aplicar a migração 20261218000000_inventory_clerk antes de iniciar a nova versão.
 
-Para conferir a integração, cadastre um computador, vincule um usuário em /usuarios e confira o login em /componentes. Adicione um periférico e recarregue a página. Excluir o usuário libera o computador e preserva os periféricos. Excluir o computador remove os periféricos cadastrados nele.
+Em **Componentes**, escolha a conta ao criar ou editar o computador. Para substituir um cadastro antigo, selecione a conta correta ou “Não vinculado”. Os vínculos anteriores permanecem até essa revisão. Em **Usuários**, escolha um PC livre para trocar o vínculo ou “Não vinculado” para liberar o equipamento. Desvincular não remove a conta nem os periféricos.
 
 Quando a conta que cria o projeto pode visualizar Componentes, a aba **Equipamentos** recebe uma cópia do inventário e dos computadores do grupo monitorado no Zabbix. Em caso de nomes iguais, prevalece o cadastro do inventário. Se o Zabbix estiver indisponível, o projeto é criado com o inventário e mostra um aviso.
 

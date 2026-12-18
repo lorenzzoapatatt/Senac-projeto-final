@@ -134,5 +134,6 @@ model InventoryComputer {
   descricao   String
   perifericos Json @default("[]")
   usuarioId   String? @unique
+  clerkUserId String? @unique
   usuario     InventoryUser? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
 }
