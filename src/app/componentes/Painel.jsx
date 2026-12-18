@@ -139,12 +139,15 @@ export default function Painel({
 
                         <div className={styles.cardInfo}>
 
+                            <p><strong>Setor:</strong> {pc.setor}</p>
                             {podeVerUsuarios && <p><strong>Usuário:</strong> {pc.usuario}</p>}
 
                             <p>
                                 <strong>Periféricos:</strong>{" "}
                                 {pc.perifericos.length}
                             </p>
+
+                            {pc.descricao && <p className={styles.description}>{pc.descricao}</p>}
 
                         </div>
 
