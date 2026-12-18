@@ -33,7 +33,7 @@ export default async function Page() {
     usuarios={podeVincular ? usuarios.filter(u => u.disponivel) : []}
     rede={rede}
     computadores={computadores.map(pc => ({
-      ...pc, modelo: "Não informado",
+      ...pc,
       usuario: pc.clerkUserId
         ? porId.get(pc.clerkUserId)?.login ?? "Conta indisponível"
         : pc.usuario ? pc.usuario.login + " (cadastro antigo)" : "Não vinculado",

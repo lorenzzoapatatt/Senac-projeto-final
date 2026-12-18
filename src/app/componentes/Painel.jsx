@@ -101,7 +101,7 @@ export default function Painel({
 
     const busca = pesquisa.trim().toLowerCase();
     const computadoresFiltrados = computadores.filter(pc =>
-        [pc.nome, pc.setor, pc.usuario, pc.modelo].some(campo => campo.toLowerCase().includes(busca))
+        [pc.nome, pc.setor, pc.usuario].some(campo => campo.toLowerCase().includes(busca))
     );
     const computadoresDaRede = rede.status === "ready"
         ? rede.computers.filter(pc => pc.name.toLowerCase().includes(busca))
@@ -139,17 +139,11 @@ export default function Painel({
 
                         <div className={styles.cardInfo}>
 
-                            <p><strong>Setor:</strong> {pc.setor}</p>
                             {podeVerUsuarios && <p><strong>Usuário:</strong> {pc.usuario}</p>}
-                            <p><strong>Modelo:</strong> {pc.modelo}</p>
 
                             <p>
                                 <strong>Periféricos:</strong>{" "}
                                 {pc.perifericos.length}
-                            </p>
-
-                            <p className={styles.description}>
-                                {pc.descricao}
                             </p>
 
                         </div>
